@@ -126,7 +126,8 @@ def _facts(evs: list[dict]) -> list[dict]:
                     facts.append({"k": "goingDir", "dir": side, "end": end, "count": k, "of": len(sub)})
         rim = [e for e in drives if e.get("end") == "rim" and e.get("res") in ("made", "missed")]
         if len(rim) >= MIN_PATTERN:
-            facts.append({"k": "rimFinish", "made": sum(e["res"] == "made" for e in rim), "of": len(rim)})
+            facts.append({"k": "rimFinish", "made": sum(e["res"] == "made" for e in rim), "of": len(rim),
+                          **_unseen([e for e in drives if e.get("end") == "rim"])})
 
     shots = by.get("shot", [])
     if len(shots) >= MIN_PATTERN:
@@ -135,12 +136,22 @@ def _facts(evs: list[dict]) -> list[dict]:
             facts.append({"k": "shotHow", "parts": _parts(how), "of": sum(how.values())})
         zones = Counter(e.get("zone") for e in shots if e.get("zone"))
         if zones:
-            facts.append({"k": "shotZones", "parts": [
-                [z, sum(1 for e in shots if e.get("zone") == z and e.get("res") == "made"), k]
-                for z, k in zones.most_common(3)]})
-        threes = [e for e in shots if (e.get("zone") or "").endswith("3") and e.get("res")]
+            # Made of the shots whose result was seen; a shot whose result was
+            # not seen is taken, never missed, and is counted on its own.
+            parts = []
+            for z, _k in zones.most_common(3):
+                inz = [e for e in shots if e.get("zone") == z]
+                known = [e for e in inz if e.get("res") in ("made", "missed")]
+                part = [z, sum(1 for e in known if e["res"] == "made"), len(known)]
+                if len(inz) > len(known):
+                    part.append(len(inz) - len(known))
+                parts.append(part)
+            facts.append({"k": "shotZones", "parts": parts})
+        all_threes = [e for e in shots if (e.get("zone") or "").endswith("3")]
+        threes = [e for e in all_threes if e.get("res") in ("made", "missed")]
         if len(threes) >= MIN_PATTERN:
-            facts.append({"k": "threes", "made": sum(e["res"] == "made" for e in threes), "of": len(threes)})
+            facts.append({"k": "threes", "made": sum(e["res"] == "made" for e in threes), "of": len(threes),
+                          **_unseen(all_threes)})
 
     pnr = by.get("pnr", [])
     handler = Counter(e.get("read") for e in pnr if e.get("role") == "handler" and e.get("read"))
@@ -228,6 +239,17 @@ def _join(parts, words=WORDS) -> str:
     return ", ".join(f"{words.get(w, w)} {c}" for w, c in parts)
 
 
+def _unseen(evs: list[dict]) -> dict:
+    """How many of these were taken with the result not seen, if any."""
+    n = sum(1 for e in evs if not e.get("res"))
+    return {"unseen": n} if n else {}
+
+
+def _unseen_words(f: dict) -> str:
+    n = f.get("unseen") or 0
+    return f" (+{n} more, result not seen)" if n else ""
+
+
 def english(f: dict) -> str:
     """One fact as a line of a report prompt."""
     k = f["k"]
@@ -241,14 +263,22 @@ def english(f: dict) -> str:
         return f"Drives end: {_join(f['parts'])} of {f['of']}"
     if k == "goingDir":
         return f"Going {side(f['dir'])}: {WORDS[f['end']]} {f['count']} of {f['of']}"
+    if k == "rimFinish" and f.get("unseen"):
+        return english({**f, "unseen": 0}) + _unseen_words(f)
     if k == "rimFinish":
         return f"Finishing at the rim: {f['made']} of {f['of']}"
     if k == "shotHow":
         return f"Shots: {_join(f['parts'])} of {f['of']}"
     if k == "shotZones":
-        return "Shoots from: " + ", ".join(f"{ZONE_WORDS[z]} {m}/{a}" for z, m, a in f["parts"])
+        def zone(p):
+            z, m, a = p[0], p[1], p[2]
+            unseen = p[3] if len(p) > 3 else 0
+            seen = f"{m}/{a}" if a else ""
+            more = f"{unseen} result not seen" if unseen else ""
+            return f"{ZONE_WORDS[z]} " + (f"{seen} (+{more})" if seen and more else seen or f"({more})")
+        return "Shoots from: " + ", ".join(zone(p) for p in f["parts"])
     if k == "threes":
-        return f"Threes: {f['made']} of {f['of']}"
+        return f"Threes: {f['made']} of {f['of']}" + _unseen_words(f)
     if k == "pnrHandler":
         return f"Ball screens as the handler: {_join(f['parts'])} of {f['of']}"
     if k == "pnrScreener":

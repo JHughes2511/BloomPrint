@@ -1321,6 +1321,53 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
             c.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": _frame_to_base64(frame)}})
         return c
 
+    def _check_shots(evs: list[dict]) -> list[dict]:
+        """A second, closer look at each of the player's shots (shot_check.py).
+
+        Only on film read by clip, and only where a time points at one film:
+        several films are on one timeline only when read as a tape."""
+        from . import shot_check as _sc
+        if not (by_clip and want_events and evs):
+            return evs
+        multi = len(video_paths) > 1
+        if multi and not identity_mode:
+            return evs
+        offs = offsets if multi else [0.0]
+        durs = [float((profiles.get(k) or {}).get("duration") or 0.0) for k in range(len(video_paths))]
+        mine = [k for k, e in enumerate(evs) if _sc.is_shot(e)
+                and (not focus or str(e.get("no")) == str(focus.get("no")))][:_sc.MAX_SHOTS]
+        jobs = []
+        for k in mine:
+            t = float(evs[k]["t"])
+            f = max([j for j in range(len(offs)) if offs[j] <= t + 1e-6] or [0])
+            lt = t - offs[f]
+            cl = _sc.pick_clip(lt, film_clips[f])
+            stamps = _sc.window(lt, cl, durs[f])
+            if stamps:
+                jobs.append((k, f, stamps))
+        for b in range(0, len(jobs), _sc.BATCH):
+            batch = jobs[b:b + _sc.BATCH]
+            content: list[dict] = [{"type": "text", "text": _sc.prompt(len(batch))}]
+            for n, (k, f, stamps) in enumerate(batch, 1):
+                e = evs[k]
+                who = " ".join(x for x in (e.get("uni") or "", f"#{e['no']}" if e.get("no") else "") if x)
+                content.append({"type": "text", "text":
+                                f"SHOT {n}: the player in {who or 'the uniform named'}, logged at "
+                                f"({_fmt_ts(e['t'])})"})
+                for ts, fr in _frames_at(video_paths[f], stamps):
+                    content.append({"type": "text", "text": f"[{_fmt_ts(ts + offs[f])}]"})
+                    content.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
+                                                                "data": _frame_to_base64(fr)}})
+            try:
+                r = _client().messages.create(model=OPUS, max_tokens=600,
+                                              messages=[{"role": "user", "content": content}])
+                got = _sc.parse(text_of(r))
+            except Exception:
+                got = {}
+            for n, (k, _f, _s) in enumerate(batch, 1):
+                evs[k] = _sc.apply(evs[k], got.get(n))
+        return evs
+
     # One read of the whole film when it fits: with clips, labelled the same way.
     one_marks: dict = {}
     one_note = ""
@@ -1360,6 +1407,7 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
         if identity_mode:
             from .identify import keep_events as _keep
             player_events = _keep(player_events, id_clips)
+        player_events = _check_shots(player_events)
         prompt = bim_prompt + one_note + (tendencies_block(player_events) if want_events and tendencies_block else "")
         content: list[dict] = [{"type": "text", "text": prompt}]
         if transcript_text:
@@ -1490,6 +1538,7 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
         if identity_mode:
             from .identify import keep_events as _keep
             player_events = _keep(player_events, id_clips)
+        player_events = _check_shots(player_events)
         synth = bim_prompt
         if want_events and tendencies_block:
             synth += tendencies_block(player_events)
