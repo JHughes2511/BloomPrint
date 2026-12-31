@@ -1089,7 +1089,7 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
     focus = args.get("focus_player") or None
     tendencies_block = args.get("_tendencies_block")
     from .player_events import directive as _events_directive, split as _split_events, \
-        events_only_prompt as _events_only_prompt
+        events_only_prompt as _events_only_prompt, settle_followed as _pe_settle
     player_events: list[dict] = []
 
     if not video_paths:
@@ -1368,6 +1368,19 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
                 evs[k] = _sc.apply(evs[k], got.get(n))
         return evs
 
+    # On clip film, one player: the number read once in a clip carries for the
+    # rest of it (player_events.follow_rule), and each action is tagged with
+    # its clip so that can be checked.
+    follow = bool(seg_plan and focus)
+
+    def _tag_clips(evs: list[dict], sg: dict) -> list[dict]:
+        from .shot_check import pick_clip as _pick
+        nums = {(a, b): n for n, a, b in sg.get("clips") or []}
+        for e in evs:
+            c = _pick(e["t"], list(nums)) if e.get("t") is not None else None
+            e["_clip"] = nums.get(c) if c else None
+        return evs
+
     # One read of the whole film when it fits: with clips, labelled the same way.
     one_marks: dict = {}
     one_note = ""
@@ -1399,9 +1412,11 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
                 r = _client().messages.create(
                     model=OPUS, max_tokens=4000,
                     messages=[{"role": "user", "content":
-                               [{"type": "text", "text": _events_only_prompt(uniforms, colour_words, focus) + one_note}]
+                               [{"type": "text", "text": _events_only_prompt(uniforms, colour_words, focus, follow) + one_note}]
                                + _frames_content(frames, one_marks)}])
                 player_events = _split_events(text_of(r))[1]
+                if follow and one_note:
+                    player_events = _pe_settle(_tag_clips(player_events, seg_plan[0]))
             except Exception:
                 player_events = []
         if identity_mode:
@@ -1452,7 +1467,7 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
                 + (_clip_note(plan[i - 1], total_clips) + " " if seg_plan else "") +
                 "Cite specific moments by their film timestamp [MM:SS] (e.g. (12:34)), never frame numbers or raw seconds. "
                 "Be concise and specific — these notes will be synthesized into one full report. Do NOT grade yet."
-                + (_events_directive(uniforms, colour_words, focus) if want_events else "")
+                + (_events_directive(uniforms, colour_words, focus, follow) if want_events else "")
             )
             seg_content = [{"type": "text", "text": seg_prompt}] + _frames_content(ch, plan[i - 1]["marks"])
             note = None
@@ -1533,8 +1548,12 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
                 if fresh is not None:
                     evs = [e for e in evs if e.get("t") is None or e["t"] >= fresh - 0.5]
                 cleaned.append(body)
+                if follow and seg_plan and si < len(plan):
+                    evs = _tag_clips(evs, plan[si])
                 player_events += evs
             seg_notes = cleaned
+        if follow:
+            player_events = _pe_settle(player_events)
         if identity_mode:
             from .identify import keep_events as _keep
             player_events = _keep(player_events, id_clips)
