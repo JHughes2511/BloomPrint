@@ -1372,6 +1372,15 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
     # rest of it (player_events.follow_rule), and each action is tagged with
     # its clip so that can be checked.
     follow = bool(seg_plan and focus)
+    # What the report may say about scoring (scoring_note.py), on the same film.
+    found_clips: set = set()
+
+    def _scoring(evs: list[dict]) -> str:
+        if not (follow and want_events) or found_clips is None:
+            return ""
+        from .scoring_note import note as _note
+        who = f"{focus['uni']} #{focus['no']}" + (f" ({player_name})" if player_name else "")
+        return _note(evs, total_clips, found_clips, who)
 
     def _tag_clips(evs: list[dict], sg: dict) -> list[dict]:
         from .shot_check import pick_clip as _pick
@@ -1416,14 +1425,19 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
                                + _frames_content(frames, one_marks)}])
                 player_events = _split_events(text_of(r))[1]
                 if follow and one_note:
-                    player_events = _pe_settle(_tag_clips(player_events, seg_plan[0]))
+                    from .scoring_note import found_in as _found
+                    player_events = _tag_clips(player_events, seg_plan[0])
+                    found_clips = _found(player_events)
+                    player_events = _pe_settle(player_events)
             except Exception:
                 player_events = []
+                found_clips = None      # not looked for, so nothing to say about it
         if identity_mode:
             from .identify import keep_events as _keep
             player_events = _keep(player_events, id_clips)
         player_events = _check_shots(player_events)
-        prompt = bim_prompt + one_note + (tendencies_block(player_events) if want_events and tendencies_block else "")
+        prompt = (bim_prompt + one_note + (tendencies_block(player_events) if want_events and tendencies_block else "")
+                  + _scoring(player_events))
         content: list[dict] = [{"type": "text", "text": prompt}]
         if transcript_text:
             content.append({"type": "text", "text": f"\nAUDIO TRANSCRIPT FROM VIDEO:\n{transcript_text}\n"})
@@ -1553,6 +1567,8 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
                 player_events += evs
             seg_notes = cleaned
         if follow:
+            from .scoring_note import found_in as _found
+            found_clips = _found(player_events)
             player_events = _pe_settle(player_events)
         if identity_mode:
             from .identify import keep_events as _keep
@@ -1561,6 +1577,7 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
         synth = bim_prompt
         if want_events and tendencies_block:
             synth += tendencies_block(player_events)
+        synth += _scoring(player_events)
         synth += "\n\nOBSERVATIONS FROM ACROSS THE FULL FILM (synthesize these into the complete report):\n\n"
         if transcript_text:
             synth += f"AUDIO TRANSCRIPT:\n{transcript_text[:2000]}\n\n"
