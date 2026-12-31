@@ -579,20 +579,27 @@ def _clip_frames(video_path: str, budget_cap: int | None = None, on_progress=Non
     it is sampled as game film. The pre-scan is kept either way through
     `on_profile`, so falling back does not scan the film twice."""
     from . import clip_plan
-    from .identify import clip_bounds
-    if profile and profile.get("scores"):
-        duration = float(profile.get("duration") or 0.0)
-        scores = [(float(t), float(v)) for t, v in profile["scores"]]
+    if profile and profile.get("scores") and "cuts" in profile:
+        prof = profile
     else:
-        duration, scores = _motion_profile(video_path, on_progress=on_progress)
-        if on_profile and duration > 0 and scores:
+        # Too long to be read by clip: leave the film to the game sampler,
+        # without having read every frame of it first.
+        cap = cv2.VideoCapture(video_path)
+        fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+        frames_n = cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0
+        cap.release()
+        if fps <= 0 or frames_n / fps > clip_plan.MAX_SECONDS:
+            return None
+        prof = clip_plan.scan(video_path, on_progress=on_progress)
+        if on_profile and prof.get("duration", 0) > 0 and prof.get("scores"):
             try:
-                on_profile({"duration": duration, "scores": [[t, v] for t, v in scores]})
+                on_profile(prof)
             except Exception:
                 pass
-    if duration <= 0 or not scores or duration > clip_plan.MAX_SECONDS:
+    duration = float(prof.get("duration") or 0.0)
+    if duration <= 0 or not prof.get("scores") or duration > clip_plan.MAX_SECONDS:
         return None
-    clips = clip_bounds(duration, scores)
+    clips = clip_plan.bounds(prof)
     if not clips:
         return None
     budget = min(clip_plan.BUDGET, budget_cap or clip_plan.BUDGET)
@@ -1211,8 +1218,17 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
                 except Exception:
                     prof = {"duration": 0.0, "scores": []}
             dur = float(prof.get("duration") or 0.0)
-            per_film.append((dur, clip_bounds(dur, [(float(t), float(v)) for t, v in prof.get("scores") or []])))
-        identity_mode = any(is_highlight_tape(d, c) for d, c in per_film)
+            # The same clips the film was sampled by, when it was read by clip.
+            if i < len(film_clips) and film_clips[i]:
+                per_film.append((dur, list(film_clips[i])))
+            else:
+                from .clip_plan import bounds as _bounds
+                per_film.append((dur, _bounds(prof)))
+        # Player film with the coach's colour and number is followed by them,
+        # however it is cut: that is what the coach gave, and it holds. Reading
+        # the clips as a tape of other games (and setting the number aside) is
+        # for film without them.
+        identity_mode = (not (by_clip and focus)) and any(is_highlight_tape(d, c) for d, c in per_film)
         if identity_mode and focus:
             # The coach's number is a hint here, not the rule: on a tape the
             # colour changes from clip to clip.
