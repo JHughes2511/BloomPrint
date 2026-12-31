@@ -557,6 +557,10 @@ def _extract_frames_adaptive(video_path: str, budget_cap: int | None = None,
     if budget_cap:
         budget = min(budget, budget_cap)
     stamps = _select_adaptive_timestamps(duration, scores, budget)
+    return _frames_at(video_path, stamps)
+
+
+def _frames_at(video_path: str, stamps: list[float]) -> list[tuple[float, bytes]]:
     cap = cv2.VideoCapture(video_path)
     out: list[tuple[float, bytes]] = []
     for ts in stamps:
@@ -566,6 +570,34 @@ def _extract_frames_adaptive(video_path: str, budget_cap: int | None = None,
             out.append((ts, _encode_frame(frame)))
     cap.release()
     return out
+
+
+def _clip_frames(video_path: str, budget_cap: int | None = None, on_progress=None,
+                 profile=None, on_profile=None):
+    """Short player film read clip by clip (see clip_plan): (frames, clips), or
+    None when the film is too long for it or could not be scanned, in which case
+    it is sampled as game film. The pre-scan is kept either way through
+    `on_profile`, so falling back does not scan the film twice."""
+    from . import clip_plan
+    from .identify import clip_bounds
+    if profile and profile.get("scores"):
+        duration = float(profile.get("duration") or 0.0)
+        scores = [(float(t), float(v)) for t, v in profile["scores"]]
+    else:
+        duration, scores = _motion_profile(video_path, on_progress=on_progress)
+        if on_profile and duration > 0 and scores:
+            try:
+                on_profile({"duration": duration, "scores": [[t, v] for t, v in scores]})
+            except Exception:
+                pass
+    if duration <= 0 or not scores or duration > clip_plan.MAX_SECONDS:
+        return None
+    clips = clip_bounds(duration, scores)
+    if not clips:
+        return None
+    budget = min(clip_plan.BUDGET, budget_cap or clip_plan.BUDGET)
+    frames = _frames_at(video_path, clip_plan.stamps_for(clips, budget))
+    return (frames, clips) if frames else None
 
 
 # How much film audio is worth transcribing before we skip it even when speech
@@ -1117,6 +1149,11 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
     frames = []
     film_frames: list[list] = []
     profiles: dict[int, dict] = {}
+    # Player film is short and often cut together from clips: sampled and read
+    # clip by clip instead (video_vision/clip_plan.py). Per film, the clips, or
+    # None where the film is long enough to be game film.
+    by_clip = bool(args.get("clip_segments"))
+    film_clips: list[list | None] = []
     for i, p in enumerate(video_paths):
         # A long film spends minutes here before the first segment. Reporting
         # the scan's own percentage is what tells the coach it is working, and
@@ -1139,11 +1176,19 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
         kept_profile = resume_profiles.get(i) or resume_profiles.get(str(i))
         if kept_profile:
             profiles[i] = kept_profile
-        got = _extract_frames_adaptive(
-            p, budget_cap=per_cap, on_progress=_scan_progress,
-            profile=kept_profile, on_profile=_save_profile,
-        )
+        clipped = None
+        if by_clip:
+            clipped = _clip_frames(p, budget_cap=per_cap, on_progress=_scan_progress,
+                                   profile=kept_profile, on_profile=_save_profile)
+        if clipped:
+            got, clips_here = clipped
+        else:
+            got, clips_here = _extract_frames_adaptive(
+                p, budget_cap=per_cap, on_progress=_scan_progress,
+                profile=kept_profile or profiles.get(i), on_profile=_save_profile,
+            ), None
         film_frames.append(got)
+        film_clips.append(clips_here)
         frames += got
 
     # ── A highlight tape: who is the player in each clip ──
@@ -1215,6 +1260,21 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
             # Counted from the clips that are the player; the report is told
             # how many were used and how many were left out, and says so.
             tendencies_block = args.get("_tendencies_block_identified") or tendencies_block
+    # Segments of whole clips, on the same timeline as `frames` (several films
+    # on a tape are played back to back, see above). Not when the sample had to
+    # be thinned to fit: then the frames are no longer what the clips were cut
+    # from, and the film is read in plain chunks.
+    seg_plan: list[dict] | None = None
+    total_clips = 0
+    if any(film_clips) and sum(len(f) for f in film_frames) <= TOTAL_CAP:
+        from . import clip_plan as _cp
+        offs = offsets if (identity_mode and len(video_paths) > 1) else [0.0] * len(video_paths)
+        seg_plan = _cp.segments(
+            [([(ts + offs[k], fr) for ts, fr in ff],
+              [(s + offs[k], e + offs[k]) for s, e in cl] if cl else None)
+             for k, (ff, cl) in enumerate(zip(film_frames, film_clips))],
+            CHUNK)
+        total_clips = sum(len(cl) for cl in film_clips if cl)
     if len(frames) > TOTAL_CAP:
         # Thin evenly rather than slice. `frames[:TOTAL_CAP]` kept the earliest
         # ones, and with several films concatenated that meant the last films
@@ -1243,7 +1303,8 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
         ts = max(int(round(ts)), 0)
         return f"{ts // 60:02d}:{ts % 60:02d}"
 
-    def _frames_content(fr):
+    def _frames_content(fr, marks=None):
+        marks = marks or {}
         c = [{"type": "text", "text": (
             "\nVIDEO FRAMES (each is labeled with its film timestamp [MM:SS]). "
             "When you reference a specific moment, play, or action, cite the film "
@@ -1253,10 +1314,21 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
             "scoreboard/game clock and score are visible in the frame, you may cite "
             "those instead (e.g. 'Q3 4:12, 45-40')."
         )}]
-        for ts, frame in fr:
+        for k, (ts, frame) in enumerate(fr):
+            if k in marks:
+                c.append({"type": "text", "text": f"── {marks[k]} ──"})
             c.append({"type": "text", "text": f"[{_fmt_ts(ts)}]"})
             c.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": _frame_to_base64(frame)}})
         return c
+
+    # One read of the whole film when it fits: with clips, labelled the same way.
+    one_marks: dict = {}
+    one_note = ""
+    if seg_plan and len(seg_plan) == 1 and len(seg_plan[0]["frames"]) == len(frames):
+        from .clip_plan import segment_note as _clip_note
+        frames = seg_plan[0]["frames"]
+        one_marks = seg_plan[0]["marks"]
+        one_note = _clip_note(seg_plan[0], total_clips)
 
     _identity_note = ""
     if identity_mode:
@@ -1280,23 +1352,30 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
                 r = _client().messages.create(
                     model=OPUS, max_tokens=4000,
                     messages=[{"role": "user", "content":
-                               [{"type": "text", "text": _events_only_prompt(uniforms, colour_words, focus)}]
-                               + _frames_content(frames)}])
+                               [{"type": "text", "text": _events_only_prompt(uniforms, colour_words, focus) + one_note}]
+                               + _frames_content(frames, one_marks)}])
                 player_events = _split_events(text_of(r))[1]
             except Exception:
                 player_events = []
         if identity_mode:
             from .identify import keep_events as _keep
             player_events = _keep(player_events, id_clips)
-        prompt = bim_prompt + (tendencies_block(player_events) if want_events and tendencies_block else "")
+        prompt = bim_prompt + one_note + (tendencies_block(player_events) if want_events and tendencies_block else "")
         content: list[dict] = [{"type": "text", "text": prompt}]
         if transcript_text:
             content.append({"type": "text", "text": f"\nAUDIO TRANSCRIPT FROM VIDEO:\n{transcript_text}\n"})
-        content += _frames_content(frames)
+        content += _frames_content(frames, one_marks)
         answer = _long_answer([{"role": "user", "content": content}], 16000, _writing_hook(progress))
     else:
         # ── Multi-pass: map each chunk to observations, then synthesize ──
-        chunks = [frames[i:i + CHUNK] for i in range(0, len(frames), CHUNK)]
+        # Whole clips when the film was read by clip; otherwise every CHUNK frames.
+        if seg_plan:
+            from .clip_plan import segment_note as _clip_note
+            plan = seg_plan
+        else:
+            plan = [{"frames": frames[i:i + CHUNK], "clips": [], "fresh_from": None, "marks": {}}
+                    for i in range(0, len(frames), CHUNK)]
+        chunks = [sg["frames"] for sg in plan]
         seg_notes = []
         failed_segments = 0
         calls_made = 0
@@ -1321,12 +1400,13 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
                 # both teams mattered cannot recover observations no segment
                 # ever took, so who the film is of has to be said here too.
                 + (f"{segment_note} " if segment_note else "")
-                + (_identity_note if identity_mode else "") +
+                + (_identity_note if identity_mode else "")
+                + (_clip_note(plan[i - 1], total_clips) + " " if seg_plan else "") +
                 "Cite specific moments by their film timestamp [MM:SS] (e.g. (12:34)), never frame numbers or raw seconds. "
                 "Be concise and specific — these notes will be synthesized into one full report. Do NOT grade yet."
                 + (_events_directive(uniforms, colour_words, focus) if want_events else "")
             )
-            seg_content = [{"type": "text", "text": seg_prompt}] + _frames_content(ch)
+            seg_content = [{"type": "text", "text": seg_prompt}] + _frames_content(ch, plan[i - 1]["marks"])
             note = None
             last_error = None
             # A three-hour film is twenty-odd of these calls over the best part
@@ -1397,8 +1477,13 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
             # synthesis would only read a wall of JSON. Saved notes (and so a
             # resumed film) still carry it, which is how it survives a restart.
             cleaned = []
-            for n in seg_notes:
+            for si, n in enumerate(seg_notes):
                 body, evs = _split_events(n)
+                # Frames carried over from the piece before are context only:
+                # what happened in them was logged there.
+                fresh = plan[si]["fresh_from"] if si < len(plan) else None
+                if fresh is not None:
+                    evs = [e for e in evs if e.get("t") is None or e["t"] >= fresh - 0.5]
                 cleaned.append(body)
                 player_events += evs
             seg_notes = cleaned

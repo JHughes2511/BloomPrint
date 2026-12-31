@@ -120,6 +120,9 @@ def _run_eval_video_job(job_id: int, *, player_id: int, coach_id: int, output_ty
             "focus_prompt": combined_focus,
             "additional_focus": True,   # player eval → tailored ADDITIONAL FOCUS section
             "audio_auto": True,         # gauge during pre-scan whether audio is worth transcribing
+            # Player film is short and often clips cut together: read clip by
+            # clip (video_vision/clip_plan.py). Longer film is read as a game.
+            "clip_segments": True,
             "include_audio": include_audio,
             "_progress": _prog,
             # The player the report is about, by jersey and colour: only they
