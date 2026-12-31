@@ -78,7 +78,7 @@ def _is_cut(prev_bgr: np.ndarray, cur_bgr: np.ndarray) -> bool:
     return False
 
 
-def scan(video_path: str, on_progress=None) -> dict:
+def scan(video_path: str, on_progress=None, on_frame=None) -> dict:
     """One pass through every frame of a short film: its length, the motion
     profile the samplers use (a score every half second), and the cuts.
 
@@ -87,6 +87,9 @@ def scan(video_path: str, on_progress=None) -> dict:
     timestamp, not its number over the frame rate: phone film has a variable
     frame rate, and on one three-minute film counting frames put an edit at
     10.6s that was really at 12.5s.
+
+    `on_frame(t, frame)` sees every frame on the way past (the player tracker
+    finds people this way, without reading the film a second time).
     """
     from collections import deque
     cap = cv2.VideoCapture(video_path)
@@ -128,6 +131,8 @@ def scan(video_path: str, on_progress=None) -> dict:
                 break
             ms = cap.get(cv2.CAP_PROP_POS_MSEC)
             t = ms / 1000.0 if ms and ms > 0 else i / fps
+            if on_frame:
+                on_frame(t, frame)
             col = cv2.resize(frame, (128, 72), interpolation=cv2.INTER_AREA)
             small = cv2.cvtColor(cv2.resize(col, (64, 36), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
             d = 0.0 if prev is None else float(np.mean(cv2.absdiff(small, prev)))
