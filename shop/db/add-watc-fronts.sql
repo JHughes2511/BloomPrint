@@ -1,5 +1,3 @@
--- Adds the blank WATC front as the second picture on the six back-print tees.
--- Paste into Cloudflare D1 (bloomprint-shop) > Console and run once. Safe to run again.
 UPDATE products SET images = '[{"src":"/shop/img/products/sweet-cream-back.webp","fit":"contain","pos":"center","blend":"multiply"},{"src":"/shop/img/products/sweet-cream-front.webp","fit":"contain","pos":"center","blend":"multiply"}]', swap = 1 WHERE key = 'game-so-sweet';
 UPDATE products SET images = '[{"src":"/shop/img/products/sweet-grey-back.webp","fit":"contain","pos":"center","blend":"multiply"},{"src":"/shop/img/products/sweet-grey-front.webp","fit":"contain","pos":"center","blend":"multiply"}]', swap = 1 WHERE key = 'game-so-sweet-grey';
 UPDATE products SET images = '[{"src":"/shop/img/products/mud-back.webp","fit":"contain","pos":"center","blend":"multiply"},{"src":"/shop/img/products/mud-front.webp","fit":"contain","pos":"center","blend":"multiply"}]', swap = 1 WHERE key = 'caviar-out-the-mud';

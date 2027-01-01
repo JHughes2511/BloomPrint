@@ -380,7 +380,7 @@ function vProductEdit(m) {
   $$('[data-imup]').forEach((b) => b.onclick = () => move(+b.dataset.imup, -1));
   $$('[data-imdown]').forEach((b) => b.onclick = () => move(+b.dataset.imdown, 1));
   $$('[data-imdel]').forEach((b) => b.onclick = () => { collect(); p.imgs.splice(+b.dataset.imdel, 1); render(); });
-  $('#f-addpath').onclick = () => { collect(); const v = $('#f-path').value.trim(); if (v) { p.imgs.push({ src: v, fit: 'cover', pos: '50% 50%', blend: 'normal' }); render(); } };
+  $('#f-addpath').onclick = () => { collect(); const v = $('#f-path').value.trim(); if (v) { p.imgs.push(v.includes('/img/products/') ? { src: v, fit: 'contain', pos: 'center', blend: 'multiply' } : { src: v, fit: 'cover', pos: '50% 50%', blend: 'normal' }); render(); } };
   $('#f-upload').onchange = run(async (e) => {
     collect();
     for (const file of Array.from(e.target.files)) { toast('Uploading ' + file.name + '…'); const r = await api('/upload', await shrink(file)); p.imgs.push({ src: r.src, fit: 'cover', pos: '50% 50%', blend: 'normal' }); }
