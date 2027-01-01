@@ -63,7 +63,8 @@ def _run_eval_video_job(job_id: int, *, player_id: int, coach_id: int, output_ty
                         interval_seconds: float, max_frames: int, include_audio: bool,
                         video_paths: list[str], player_name: str, coach_program: str, coach_weight: int,
                         title: str | None = None, focus_player: dict | None = None,
-                        identify_player: bool = False, typed_number: str | None = None):
+                        identify_player: bool = False, typed_number: str | None = None,
+                        box_score: dict | None = None):
     """Background task: analyze one or more films and create ONE evaluation. The
     client polls the job for completion, so nothing times out."""
     import asyncio
@@ -136,6 +137,8 @@ def _run_eval_video_job(job_id: int, *, player_id: int, coach_id: int, output_ty
             # the app follows them (video_vision/tracking.py).
             # What it learned from earlier taps: pictures of the player, so it
             # asks less each time, and this film's taps are kept for the next.
+            # The box score of the games picked, to check the film against.
+            **({"box_score": box_score} if box_score else {}),
             **({"_ask_tap": player_look_taps(job_id, coach_id, player_name),
                 "_player_refs": _player_refs(coach_id, player_id),
                 "_on_player_refs": _keep_refs(coach_id, player_id)} if focus_player else {}),
@@ -354,14 +357,16 @@ async def submit_evaluation(
     if focus_prompt:
         combined_focus += focus_directive(focus_prompt)
     # Attach real tracked box-score stats from selected games, if any.
+    box_score = None
     if game_ids:
         try:
             gid_list = [int(x) for x in game_ids.split(",") if x.strip()]
         except ValueError:
             gid_list = []
         if gid_list:
-            from .game_eval import player_tracked_stats_block
+            from .game_eval import player_tracked_stats_block, player_box_counts
             combined_focus += player_tracked_stats_block(db, coach.id, player.name, gid_list)
+            box_score = player_box_counts(db, coach.id, player.name, gid_list)
     # The player's file: notes, injuries, what is already known — so the report
     # knows the hamstring the staff logged, not only what the film shows.
     from ..player_file import player_file
@@ -415,7 +420,7 @@ async def submit_evaluation(
             player_name=player.name, coach_program=coach.program_name, coach_weight=coach.weight,
             title=matchup_title, focus_player=_focus_player(output_type, player_jersey, player_uniform),
             identify_player=bool({t.strip() for t in (output_type or "").split(",")} & TENDENCY_TYPES),
-            typed_number=player_jersey,
+            typed_number=player_jersey, box_score=box_score,
         )
         return {"job_id": job.id, "status": "processing"}
 

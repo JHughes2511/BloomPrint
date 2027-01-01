@@ -609,6 +609,44 @@ def player_tracked_stats_block(db, coach_id: int, player_name: str, game_ids) ->
     )
 
 
+# The columns a box score import fills in (api/ai_import.py).
+BOX_IMPORT_STATS = ["2 FG Made", "2 FG Missed", "3 FG Made", "3 FG Missed", "FT Made", "FT Missed",
+                    "Off. Reb", "Def. Reb", "Assists", "Steal", "Blocked Shot", "Turnover", "Foul Against"]
+
+
+def player_box_counts(db, coach_id: int, player_name: str, game_ids) -> dict | None:
+    """The player's tracked stats over the given games, summed, for checking
+    film against: {"counts": {stat name: n}, "games": n, "label": "vs X (date)"}."""
+    if not game_ids:
+        return None
+    rows = (
+        db.query(models.GamePlayerStat)
+        .join(models.GameSession, models.GameSession.id == models.GamePlayerStat.game_id)
+        .filter(models.GameSession.coach_id == coach_id,
+                models.GameSession.id.in_(list(game_ids)),
+                models.GamePlayerStat.player_name == player_name,
+                models.GamePlayerStat.is_opponent == False)
+        .all()
+    )
+    if not rows:
+        return None
+    counts: dict = {}
+    games = sorted({r.game_id for r in rows})
+    for r in rows:
+        counts[r.stat_name] = counts.get(r.stat_name, 0) + (r.count or 0)
+    # What the box score tracks at all: an imported sheet has only the standard
+    # columns (api/ai_import.py), so a deflection missing from it is not tracked,
+    # not missed. A game tracked live can log every stat.
+    imported_only = all((r.source or "") == "import" for r in rows)
+    tracked = BOX_IMPORT_STATS if imported_only else ALL_STAT_NAMES
+    label = f"{len(games)} games"
+    if len(games) == 1:
+        g = db.get(models.GameSession, games[0])
+        if g:
+            label = f"vs {g.opponent_name or 'opponent'} ({local_day(g.date, '%Y-%m-%d')})"
+    return {"counts": counts, "games": len(games), "label": label, "tracked": list(tracked)}
+
+
 def _get_game(db: Session, game_id: int, coach_id: int,
               allow_frozen: bool = False) -> models.GameSession:
     game = db.get(models.GameSession, game_id)

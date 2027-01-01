@@ -194,6 +194,18 @@ def made(tags: dict[int, dict], no: str, replay_of: dict[int, int] | None = None
             and not (n in replay_of and tags.get(replay_of[n], {}).get("event") == t.get("event"))]
 
 
+def counts(tags: dict[int, dict], no: str, replay_of: dict[int, int] | None = None) -> Counter:
+    """The player's tagged stats, each play's stat once (see note)."""
+    tagged = {n: t for n, t in tags.items() if t.get("tag")}
+    numbered = any(t.get("no") for t in tagged.values())
+    mine = {n: t for n, t in tagged.items() if theirs(t, no) or (not numbered)}
+    ev: Counter = Counter()
+    for _first, group in plays(mine, replay_of).items():
+        for e in {mine[n]["event"] for n in group if mine[n].get("event")}:
+            ev[e] += 1
+    return ev
+
+
 def note(tags: dict[int, dict], no: str, who: str, replay_of: dict[int, int] | None = None) -> str:
     """The block for the report: what the tags say, and how to use it."""
     tagged = {n: t for n, t in tags.items() if t.get("tag")}
@@ -205,10 +217,7 @@ def note(tags: dict[int, dict], no: str, who: str, replay_of: dict[int, int] | N
     # One play counts each of its stats once: a replay tagged the same as the
     # first showing adds nothing; tagged differently ("Foul" then "Turnover")
     # it is a second stat of the same play, and both count.
-    ev: Counter = Counter()
-    for first, group in plays(mine, replay_of).items():
-        for e in {mine[n]["event"] for n in group if mine[n].get("event")}:
-            ev[e] += 1
+    ev = counts(tags, no, replay_of)
 
     def pair(m, x):
         a, b = ev.get(m, 0), ev.get(x, 0)

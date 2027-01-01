@@ -1500,11 +1500,23 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
         who = f"{focus['uni']} #{focus['no']}" + (f" ({player_name})" if player_name else "")
         if found_clips is None:
             # The events call failed: nothing to count, but the tags still stand.
-            return _tags.note(film_tags, focus["no"], who, replay_of) if film_tags else ""
+            return (_tags.note(film_tags, focus["no"], who, replay_of) if film_tags else "") + _box_note([], who)
         return (_note(evs, total_clips - len(replay_of), found_clips, who,
                       tagged_made=_tags.made(film_tags, focus["no"], replay_of) if film_tags else None)
                 + (_tags.note(film_tags, focus["no"], who, replay_of) if film_tags else "")
-                + (_replay_note() if replay_of and not film_tags else ""))
+                + (_replay_note() if replay_of and not film_tags else "")
+                + _box_note(evs, who))
+
+    def _box_note(evs: list[dict], who: str) -> str:
+        box = args.get("box_score")
+        if not box:
+            return ""
+        from . import box_check as _bc, tags as _tags
+        try:
+            return _bc.note(box, _tags.counts(film_tags, focus["no"], replay_of) if film_tags else None,
+                            _bc.film_counts(evs), who)
+        except Exception:
+            return ""
 
     def _replay_note() -> str:
         return ("\nREPLAYS: " + ", ".join(f"clip {b} shows the same play as clip {a}"
