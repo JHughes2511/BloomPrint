@@ -29,8 +29,10 @@ def counts(events: list[dict]) -> dict:
     }
 
 
-def note(events: list[dict], total_clips: int, found: set, who: str) -> str:
-    """The block added to the report prompt."""
+def note(events: list[dict], total_clips: int, found: set, who: str,
+         tagged_made: list[int] | None = None) -> str:
+    """The block added to the report prompt. `tagged_made` are clips the
+    film's own tags call a make by the player (tags.py)."""
     c = counts(events)
     nfound = len(found)
     missing = max(total_clips - nfound, 0)
@@ -43,7 +45,13 @@ def note(events: list[dict], total_clips: int, found: set, who: str) -> str:
         "Say in one line near the top how many clips the film had and in how many the player was "
         "found" + (", and that the rest are not in this report" if missing else "") + ".",
     ]
-    if c["made"]:
+    if tagged_made and c["made"] < len(tagged_made):
+        lines.append(
+            f"SCORING: the film's tags call {len(tagged_made)} clip(s) a make by {who} (clip(s) "
+            + ", ".join(str(n) for n in tagged_made) + f"); the film reading confirmed {c['made']}. "
+            f"Do NOT write that {who} did not score. Report the tagged makes, and say which could "
+            "not be confirmed on the film.")
+    elif c["made"]:
         lines.append(f"SCORING: {who} made {c['made']} shot(s) on this film. Say so with that number.")
     elif c["shots"] == 0:
         lines.append(

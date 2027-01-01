@@ -44,7 +44,12 @@ CUT_MIN = 15.0           # and at least this, so a near-still shot is not choppe
 ALIGNED_SURE = 12.0      # still this different when lined up: a cut
 ALIGNED_MAYBE = 9.5      # this different, and the colour mix changed too: a cut
 HIST_MAYBE = 0.17
-MIN_CLIP = 1.5           # seconds; a shorter piece joins the one before
+MIN_CLIP = 1.5
+# Replays: a clip whose footage is another clip's shown again (the same play
+# tagged twice, or replayed). Frames are compared as 32x18 grey, normalised.
+REPLAY_STEP = 0.1        # seconds between signature frames
+REPLAY_MATCH = 0.25      # a frame this close to one of the other clip's is the same picture
+REPLAY_SHARE = 0.6       # share of a clip's frames that must match for it to be a replay           # seconds; a shorter piece joins the one before
 
 
 def _aligned_diff(a: np.ndarray, b: np.ndarray, mx: int = 16, my: int = 6) -> float:
@@ -109,6 +114,9 @@ def scan(video_path: str, on_progress=None, on_frame=None) -> dict:
     i = 0
     last_pct = -1
     t = 0.0
+    sigs: list[np.ndarray] = []
+    sig_t: list[float] = []
+    sig_lv: list[tuple[float, float]] = []      # each signature frame's brightness and contrast
 
     def decide(j_in_buf: int):
         # Frame j is judged once k frames after it have been read.
@@ -138,6 +146,11 @@ def scan(video_path: str, on_progress=None, on_frame=None) -> dict:
             d = 0.0 if prev is None else float(np.mean(cv2.absdiff(small, prev)))
             prev = small
             adj_all.append(d)
+            if not sig_t or t - sig_t[-1] >= REPLAY_STEP - 1e-6:
+                g = cv2.resize(small, (32, 18), interpolation=cv2.INTER_AREA).astype(np.float32)
+                sigs.append(((g - g.mean()) / (g.std() + 1e-6)).ravel())
+                sig_t.append(t)
+                sig_lv.append((float(g.mean()), float(g.std())))
             buf.append((t, d, col))
             if len(buf) == buf.maxlen:
                 decide(k + 1)
@@ -162,7 +175,52 @@ def scan(video_path: str, on_progress=None, on_frame=None) -> dict:
     finally:
         cap.release()
     duration = t if i else 0.0
-    return {"duration": duration, "scores": scores, "cuts": cuts}
+    prof = {"duration": duration, "scores": scores, "cuts": cuts}
+    try:
+        prof["replays"] = replays(bounds(prof), np.array(sigs), np.array(sig_t), np.array(sig_lv))
+    except Exception:
+        prof["replays"] = []
+    return prof
+
+
+def replays(clips, sigs: np.ndarray, sig_t: np.ndarray, levels: np.ndarray | None = None) -> list[list]:
+    """[[first, again, share]]: clip indices (0-based) where clip `again` shows
+    the same footage as the earlier clip `first`.
+
+    Different plays on the same court never come close (on a test film, the
+    nearest unrelated clips matched none of their frames); footage shown twice
+    matches all of them. Either way round counts, so a replay cut shorter or
+    longer than the first showing is still found. The shapes are compared
+    with brightness taken out (a re-encoded replay is a little lighter or
+    darker), so brightness and contrast must also be close: two plain scenes
+    with the same shapes in them are not the same footage."""
+    if not len(sigs) or len(clips) < 2:
+        return []
+    idx = [np.where((sig_t >= s + 0.2) & (sig_t <= e - 0.2))[0] for s, e in clips]
+
+    def share(a, b):
+        A, B = sigs[idx[a]], sigs[idx[b][::2]]
+        if not len(A) or not len(B):
+            return 0.0
+        d = np.sqrt(((B[:, None, :] - A[None, :, :]) ** 2).mean(-1))
+        if levels is not None and len(levels) == len(sigs):
+            la, lb = levels[idx[a]], levels[idx[b][::2]]
+            far = (np.abs(lb[:, None, 0] - la[None, :, 0]) > 12) | \
+                  (np.abs(np.log((lb[:, None, 1] + 1) / (la[None, :, 1] + 1))) > 0.3)
+            d = np.where(far, np.inf, d)
+        return float(np.mean(d.min(1) < REPLAY_MATCH))
+    out = []
+    again_of: set = set()
+    for j in range(1, len(clips)):
+        for i in range(j):
+            if i in again_of:
+                continue
+            sh = max(share(i, j), share(j, i))
+            if sh >= REPLAY_SHARE:
+                out.append([i, j, round(sh, 2)])
+                again_of.add(j)
+                break
+    return out
 
 
 def bounds(profile: dict) -> list[tuple[float, float]]:

@@ -585,7 +585,7 @@ def _clip_scan(video_path: str, on_progress=None, profile=None, on_profile=None,
     case it is sampled as game film. `on_frame` sees every frame of the read
     (the tracker); with it, a kept profile is not enough and the film is read."""
     from . import clip_plan
-    if profile and profile.get("scores") and "cuts" in profile and not on_frame:
+    if profile and profile.get("scores") and "cuts" in profile and "replays" in profile and not on_frame:
         prof = profile
     else:
         # Too long to be read by clip: leave the film to the game sampler,
@@ -1186,6 +1186,7 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
     use_tracking = by_clip and bool(args.get("focus_player")) and _tk.available()
     track_note: dict = {}
     tracked_clips: set = set()
+    film_replays: dict[int, list] = {}      # film -> [[first, again, share]] (clip_plan.replays)
     for i, p in enumerate(video_paths):
         # A long film spends minutes here before the first segment. Reporting
         # the scan's own percentage is what tells the coach it is working, and
@@ -1215,6 +1216,8 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
                                  on_profile=_save_profile, on_frame=tr.on_frame if tr else None)
             if clipped and tr is not None:
                 trackers[i] = tr
+            if clipped:
+                film_replays[i] = clipped[0].get("replays") or []
         if clipped:
             # Pulled once the player has been found in every film (below), so
             # the frames can carry the marker.
@@ -1346,6 +1349,48 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
              for k, (ff, cl) in enumerate(zip(film_frames, film_clips))],
             CHUNK)
         total_clips = sum(len(cl) for cl in film_clips if cl)
+    # Clips that show another clip's footage again: one play, read once. The
+    # label says so and nothing is logged from the second showing.
+    replay_of: dict[int, int] = {}
+    if seg_plan:
+        _n0 = 0
+        for _k, _cl in enumerate(film_clips):
+            if not _cl:
+                continue
+            for _a, _b, _sh in film_replays.get(_k, []):
+                replay_of[_n0 + _b + 1] = _n0 + _a + 1
+            _n0 += len(_cl)
+        if replay_of:
+            import re as _re
+            for sg in seg_plan:
+                for k, lab in list(sg["marks"].items()):
+                    m = _re.match(r"CLIP (\d+) ", lab)
+                    if m and int(m.group(1)) in replay_of:
+                        sg["marks"][k] = (lab + f" · the same play as CLIP {replay_of[int(m.group(1))]}, "
+                                          "shown again: log nothing from it (a different tag on it is a second stat of that "
+                                          "one play, not a second play)")
+    # Tags burned in by whoever cut the film (tags.py): a second witness, read
+    # once per clip. Each clip's label carries its tag.
+    film_tags: dict[int, dict] = {}
+    if seg_plan and by_clip:
+        from . import tags as _tags
+        from api.ai_models import SONNET as _SONNET
+
+        def _ask_tags(content):
+            r = _client().messages.create(model=_SONNET, max_tokens=2500,
+                                          messages=[{"role": "user", "content": content}])
+            return text_of(r)
+        try:
+            film_tags = _tags.read(video_paths, film_clips, _ask_tags)
+        except Exception:
+            film_tags = {}
+        if film_tags:
+            import re as _re
+            for sg in seg_plan:
+                for k, lab in list(sg["marks"].items()):
+                    m = _re.match(r"CLIP (\d+) ", lab)
+                    if m and int(m.group(1)) in film_tags:
+                        sg["marks"][k] = lab + _tags.label(film_tags[int(m.group(1))])
     if len(frames) > TOTAL_CAP:
         # Thin evenly rather than slice. `frames[:TOTAL_CAP]` kept the earliest
         # ones, and with several films concatenated that meant the last films
@@ -1448,11 +1493,23 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
     found_clips: set = set()
 
     def _scoring(evs: list[dict]) -> str:
-        if not (follow and want_events) or found_clips is None:
+        if not (follow and want_events):
             return ""
         from .scoring_note import note as _note
+        from . import tags as _tags
         who = f"{focus['uni']} #{focus['no']}" + (f" ({player_name})" if player_name else "")
-        return _note(evs, total_clips, found_clips, who)
+        if found_clips is None:
+            # The events call failed: nothing to count, but the tags still stand.
+            return _tags.note(film_tags, focus["no"], who, replay_of) if film_tags else ""
+        return (_note(evs, total_clips - len(replay_of), found_clips, who,
+                      tagged_made=_tags.made(film_tags, focus["no"], replay_of) if film_tags else None)
+                + (_tags.note(film_tags, focus["no"], who, replay_of) if film_tags else "")
+                + (_replay_note() if replay_of and not film_tags else ""))
+
+    def _replay_note() -> str:
+        return ("\nREPLAYS: " + ", ".join(f"clip {b} shows the same play as clip {a}"
+                                          for b, a in sorted(replay_of.items()))
+                + ". Each is one play: count it once.")
 
     def _tag_clips(evs: list[dict], sg: dict) -> list[dict]:
         from .shot_check import pick_clip as _pick
@@ -1498,8 +1555,9 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
                 player_events = _split_events(text_of(r))[1]
                 if follow and one_note:
                     from .scoring_note import found_in as _found
-                    player_events = _tag_clips(player_events, seg_plan[0])
-                    found_clips = _found(player_events) | tracked_clips
+                    player_events = [e for e in _tag_clips(player_events, seg_plan[0])
+                                     if e.get("_clip") not in replay_of]
+                    found_clips = (_found(player_events) | tracked_clips) - set(replay_of)
                     player_events = _pe_settle(player_events, tracked_clips)
             except Exception:
                 player_events = []
@@ -1640,7 +1698,8 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
             seg_notes = cleaned
         if follow:
             from .scoring_note import found_in as _found
-            found_clips = _found(player_events) | tracked_clips
+            player_events = [e for e in player_events if e.get("_clip") not in replay_of]
+            found_clips = (_found(player_events) | tracked_clips) - set(replay_of)
             player_events = _pe_settle(player_events, tracked_clips)
         if identity_mode:
             from .identify import keep_events as _keep
