@@ -95,7 +95,7 @@
    "status": "active",
    "cat": "tees",
    "fit": "over",
-   "swap": false,
+   "swap": true,
    "sizes": [
     "S",
     "M",
@@ -121,6 +121,12 @@
      "fit": "contain",
      "pos": "center",
      "blend": "multiply"
+    },
+    {
+     "src": "/shop/img/products/sweet-cream-front.webp",
+     "fit": "contain",
+     "pos": "center",
+     "blend": "multiply"
     }
    ],
    "weight_oz": 10,
@@ -133,7 +139,7 @@
    "status": "active",
    "cat": "tees",
    "fit": "over",
-   "swap": false,
+   "swap": true,
    "sizes": [
     "S",
     "M",
@@ -159,6 +165,12 @@
      "fit": "contain",
      "pos": "center",
      "blend": "multiply"
+    },
+    {
+     "src": "/shop/img/products/sweet-grey-front.webp",
+     "fit": "contain",
+     "pos": "center",
+     "blend": "multiply"
     }
    ],
    "weight_oz": 10,
@@ -171,7 +183,7 @@
    "status": "active",
    "cat": "tees",
    "fit": "over",
-   "swap": false,
+   "swap": true,
    "sizes": [
     "S",
     "M",
@@ -197,6 +209,12 @@
      "fit": "contain",
      "pos": "center",
      "blend": "multiply"
+    },
+    {
+     "src": "/shop/img/products/mud-front.webp",
+     "fit": "contain",
+     "pos": "center",
+     "blend": "multiply"
     }
    ],
    "weight_oz": 10,
@@ -209,7 +227,7 @@
    "status": "active",
    "cat": "tees",
    "fit": "over",
-   "swap": false,
+   "swap": true,
    "sizes": [
     "S",
     "M",
@@ -235,6 +253,12 @@
      "fit": "contain",
      "pos": "center",
      "blend": "multiply"
+    },
+    {
+     "src": "/shop/img/products/clamped-front.webp",
+     "fit": "contain",
+     "pos": "center",
+     "blend": "multiply"
     }
    ],
    "weight_oz": 10,
@@ -247,7 +271,7 @@
    "status": "active",
    "cat": "tees",
    "fit": "over",
-   "swap": false,
+   "swap": true,
    "sizes": [
     "S",
     "M",
@@ -273,6 +297,12 @@
      "fit": "contain",
      "pos": "center",
      "blend": "multiply"
+    },
+    {
+     "src": "/shop/img/products/jam-grey-front.webp",
+     "fit": "contain",
+     "pos": "center",
+     "blend": "multiply"
     }
    ],
    "weight_oz": 10,
@@ -285,7 +315,7 @@
    "status": "active",
    "cat": "tees",
    "fit": "over",
-   "swap": false,
+   "swap": true,
    "sizes": [
     "S",
     "M",
@@ -308,6 +338,12 @@
    "imgs": [
     {
      "src": "/shop/img/products/jam-black-back.webp",
+     "fit": "contain",
+     "pos": "center",
+     "blend": "multiply"
+    },
+    {
+     "src": "/shop/img/products/jam-black-front.webp",
      "fit": "contain",
      "pos": "center",
      "blend": "multiply"

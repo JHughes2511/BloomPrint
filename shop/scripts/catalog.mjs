@@ -11,15 +11,16 @@ const WEIGHT = '10.4oz | Heavyweight jersey | Unisex | Pre-shrunk 0–3%';
 const desc = (print) => ["A bold '" + print + "' print captures the essence of effortless style, crafted from heavyweight organic cotton and washed for a vintage effect. It is a shirt for anyone who appreciates unique, sustainable fashion. Our commitment to quality shines through in this 10.4oz cotton jersey to pay homage to basketball lovers, making this T-shirt a must-have for those who admire the artistry of basketball art."];
 const tee = (key, name, print, color, imgs) => ({ key, name, price: PRICE, status: 'active', cat: 'tees', fit: 'over', swap: imgs.length > 1, imgs, desc: desc(print), details: OVER.concat(['Color: ' + color, WEIGHT]) });
 
+// Blank fronts: WATC's photos of the same blanks (WATC makes the tees), cut out and sized to match the backs.
 export const products = [
   tee('angel-move', 'Angel Move T-Shirt', 'Angel Move', 'Olive Wash', [P('angel-move-front'), P('angel-move-back')]),
   tee('basketball-caviar', 'Basketball Caviar T-Shirt', 'Basketball Caviar', 'Cream', [P('caviar-front'), P('caviar-front-logo')]),
-  tee('game-so-sweet', 'Game So Sweet T-Shirt, Cream', 'Game So Sweet', 'Cream', [P('sweet-cream-back')]),
-  tee('game-so-sweet-grey', 'Game So Sweet T-Shirt, Heather Grey', 'Game So Sweet', 'Heather Grey', [P('sweet-grey-back')]),
-  tee('caviar-out-the-mud', 'Caviar Out The Mud T-Shirt', 'Caviar Out The Mud', 'Cream', [P('mud-back')]),
-  tee('got-clamped', 'Got Clamped? T-Shirt', 'Got Clamped?', 'White', [P('clamped-back')]),
-  tee('bloomberry-jam', 'Bloomberry Jam T-Shirt, Washed Grey', 'Bloomberry Jam', 'Washed Grey', [P('jam-grey-back')]),
-  tee('bloomberry-jam-black', 'Bloomberry Jam T-Shirt, Washed Black', 'Bloomberry Jam', 'Washed Black', [P('jam-black-back')])
+  tee('game-so-sweet', 'Game So Sweet T-Shirt, Cream', 'Game So Sweet', 'Cream', [P('sweet-cream-back'), P('sweet-cream-front')]),
+  tee('game-so-sweet-grey', 'Game So Sweet T-Shirt, Heather Grey', 'Game So Sweet', 'Heather Grey', [P('sweet-grey-back'), P('sweet-grey-front')]),
+  tee('caviar-out-the-mud', 'Caviar Out The Mud T-Shirt', 'Caviar Out The Mud', 'Cream', [P('mud-back'), P('mud-front')]),
+  tee('got-clamped', 'Got Clamped? T-Shirt', 'Got Clamped?', 'White', [P('clamped-back'), P('clamped-front')]),
+  tee('bloomberry-jam', 'Bloomberry Jam T-Shirt, Washed Grey', 'Bloomberry Jam', 'Washed Grey', [P('jam-grey-back'), P('jam-grey-front')]),
+  tee('bloomberry-jam-black', 'Bloomberry Jam T-Shirt, Washed Black', 'Bloomberry Jam', 'Washed Black', [P('jam-black-back'), P('jam-black-front')])
 ].map((p, i) => Object.assign({ sizes: SIZES, sold_sizes: [], eyebrow: 'BloomPrint', weight_oz: 10, sort: i }, p));
 
 export const content = {
