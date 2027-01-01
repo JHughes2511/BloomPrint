@@ -1,0 +1,14 @@
+{
+  "name": "bloomprint-shop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "data": "node scripts/build-data.mjs && node scripts/console-sql.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "db:init": "wrangler d1 execute bloomprint-shop --remote --file=db/schema.sql && wrangler d1 execute bloomprint-shop --remote --file=db/seed.sql",
+    "deploy:email-worker": "cd email-worker && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

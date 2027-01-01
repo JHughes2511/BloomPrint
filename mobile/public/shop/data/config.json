@@ -1,0 +1,26 @@
+{
+ "zelle": {
+  "name": "BloomPrint",
+  "handle": ""
+ },
+ "shipping": {
+  "flat_cents": 800,
+  "free_over_cents": 0,
+  "pickup": true,
+  "pickup_note": "Pickup location to be announced. We'll email you when your order is ready. Bring your order code."
+ },
+ "points": {
+  "signup_bonus": 50,
+  "earn_per_dollar": 1,
+  "w_per_dollar": 20
+ },
+ "tax_bps": 0,
+ "hold_hours": 48,
+ "instagram": "",
+ "policy": [
+  "This item ships Standard Ground via FedEx or UPS, based on delivery location, with an estimated shipping time of 3–5 business days. DHL or USPS final delivery, where applicable, is estimated to arrive in 5–10 business days. In rare cases, delays at the warehouse or carrier can extend that timeframe.",
+  "Expedited shipping: some items may need additional processing time and might not meet the holiday cutoff, even with expedited shipping. Any specific shipping disclaimers will be noted on the product page.",
+  "Made-to-order: products ship based on the production timeframe stated on the product page.",
+  "Returns: we offer a 30-day return window for eligible merchandise. Exclusions apply. Refunds are issued as a BloomPrint e-gift card for use on bloomprint.org/shop, excluding the original shipping cost. An $8 restocking fee is deducted from your refund. Items marked Final Sale are non-refundable."
+ ]
+}

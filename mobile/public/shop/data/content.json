@@ -1,0 +1,30 @@
+{
+ "diary": [],
+ "community": [
+  {
+   "src": "/shop/img/photos/oru.jpg",
+   "alt": "BloomPrint coach on the court with a player"
+  },
+  {
+   "src": "/shop/img/photos/defense.jpg",
+   "alt": "One-on-one defense drill"
+  },
+  {
+   "src": "/shop/img/photos/contest.jpg",
+   "alt": "Contesting a shot with a pad"
+  },
+  {
+   "src": "/shop/img/photos/dribble.jpg",
+   "alt": "Dribbling drill"
+  },
+  {
+   "src": "/shop/img/photos/look-up.jpg",
+   "alt": "Watching the ball"
+  },
+  {
+   "src": "/shop/img/photos/drive.jpg",
+   "alt": "Driving past a defender"
+  }
+ ],
+ "handles": []
+}

@@ -1,0 +1,10 @@
+# Copy to .dev.vars for local testing with `npm run dev`. Never commit .dev.vars.
+ADMIN_PASSWORD=change-me
+SESSION_SECRET=any-long-random-string
+ZELLE_INGEST_SECRET=another-long-random-string
+# Optional
+# RESEND_API_KEY=
+# MAIL_FROM=BloomPrint <hello@bloomprint.org>
+# MAIL_REPLY_TO=
+# ADMIN_EMAIL=
+# SHIPPO_API_KEY=shippo_test_...

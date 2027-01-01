@@ -1,1 +1,7 @@
+# The shop (bloomprint.org/shop) is its own small site in public/shop: the storefront is
+# shop/index.html and the admin is shop/admin/index.html. Its pages use clean addresses
+# (/shop/tees, /shop/product/...), so every /shop address that isn't a real file opens the
+# storefront, which reads the address itself. These lines must stay above the app's line.
+/shop/admin/*  /shop/admin/index.html  200
+/shop/*        /shop/index.html        200
 /*    /index.html   200

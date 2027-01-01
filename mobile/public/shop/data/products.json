@@ -1,0 +1,320 @@
+{
+ "products": [
+  {
+   "key": "angel-move",
+   "name": "Angel Move T-Shirt",
+   "price_cents": 6000,
+   "status": "active",
+   "cat": "tees",
+   "fit": "over",
+   "swap": true,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_sizes": [],
+   "eyebrow": "BloomPrint",
+   "desc": [
+    "A bold 'Angel Move' print captures the essence of effortless style, crafted from heavyweight organic cotton and washed for a vintage effect. It is a shirt for anyone who appreciates unique, sustainable fashion. Our commitment to quality shines through in this 10.4oz cotton jersey to pay homage to basketball lovers, making this T-shirt a must-have for those who admire the artistry of basketball art."
+   ],
+   "details": [
+    "Oversized and boxy fit",
+    "Dropped shoulders",
+    "Made in Portugal",
+    "Fabric: 100% organic cotton | Rib 1x1 with 5% Lycra",
+    "Color: Olive Wash",
+    "10.4oz | Heavyweight jersey | Unisex | Pre-shrunk 0–3%"
+   ],
+   "imgs": [
+    {
+     "src": "/shop/img/products/angel-move-front.webp",
+     "fit": "contain",
+     "pos": "center",
+     "blend": "multiply"
+    },
+    {
+     "src": "/shop/img/products/angel-move-back.webp",
+     "fit": "contain",
+     "pos": "center",
+     "blend": "multiply"
+    }
+   ],
+   "weight_oz": 10,
+   "sort": 0
+  },
+  {
+   "key": "basketball-caviar",
+   "name": "Basketball Caviar T-Shirt",
+   "price_cents": 6000,
+   "status": "active",
+   "cat": "tees",
+   "fit": "over",
+   "swap": true,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_sizes": [],
+   "eyebrow": "BloomPrint",
+   "desc": [
+    "A bold 'Basketball Caviar' print captures the essence of effortless style, crafted from heavyweight organic cotton and washed for a vintage effect. It is a shirt for anyone who appreciates unique, sustainable fashion. Our commitment to quality shines through in this 10.4oz cotton jersey to pay homage to basketball lovers, making this T-shirt a must-have for those who admire the artistry of basketball art."
+   ],
+   "details": [
+    "Oversized and boxy fit",
+    "Dropped shoulders",
+    "Made in Portugal",
+    "Fabric: 100% organic cotton | Rib 1x1 with 5% Lycra",
+    "Color: Cream",
+    "10.4oz | Heavyweight jersey | Unisex | Pre-shrunk 0–3%"
+   ],
+   "imgs": [
+    {
+     "src": "/shop/img/products/caviar-front.webp",
+     "fit": "contain",
+     "pos": "center",
+     "blend": "multiply"
+    },
+    {
+     "src": "/shop/img/products/caviar-front-logo.webp",
+     "fit": "contain",
+     "pos": "center",
+     "blend": "multiply"
+    }
+   ],
+   "weight_oz": 10,
+   "sort": 1
+  },
+  {
+   "key": "game-so-sweet",
+   "name": "Game So Sweet T-Shirt, Cream",
+   "price_cents": 6000,
+   "status": "active",
+   "cat": "tees",
+   "fit": "over",
+   "swap": false,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_sizes": [],
+   "eyebrow": "BloomPrint",
+   "desc": [
+    "A bold 'Game So Sweet' print captures the essence of effortless style, crafted from heavyweight organic cotton and washed for a vintage effect. It is a shirt for anyone who appreciates unique, sustainable fashion. Our commitment to quality shines through in this 10.4oz cotton jersey to pay homage to basketball lovers, making this T-shirt a must-have for those who admire the artistry of basketball art."
+   ],
+   "details": [
+    "Oversized and boxy fit",
+    "Dropped shoulders",
+    "Made in Portugal",
+    "Fabric: 100% organic cotton | Rib 1x1 with 5% Lycra",
+    "Color: Cream",
+    "10.4oz | Heavyweight jersey | Unisex | Pre-shrunk 0–3%"
+   ],
+   "imgs": [
+    {
+     "src": "/shop/img/products/sweet-cream-back.webp",
+     "fit": "contain",
+     "pos": "center",
+     "blend": "multiply"
+    }
+   ],
+   "weight_oz": 10,
+   "sort": 2
+  },
+  {
+   "key": "game-so-sweet-grey",
+   "name": "Game So Sweet T-Shirt, Heather Grey",
+   "price_cents": 6000,
+   "status": "active",
+   "cat": "tees",
+   "fit": "over",
+   "swap": false,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_sizes": [],
+   "eyebrow": "BloomPrint",
+   "desc": [
+    "A bold 'Game So Sweet' print captures the essence of effortless style, crafted from heavyweight organic cotton and washed for a vintage effect. It is a shirt for anyone who appreciates unique, sustainable fashion. Our commitment to quality shines through in this 10.4oz cotton jersey to pay homage to basketball lovers, making this T-shirt a must-have for those who admire the artistry of basketball art."
+   ],
+   "details": [
+    "Oversized and boxy fit",
+    "Dropped shoulders",
+    "Made in Portugal",
+    "Fabric: 100% organic cotton | Rib 1x1 with 5% Lycra",
+    "Color: Heather Grey",
+    "10.4oz | Heavyweight jersey | Unisex | Pre-shrunk 0–3%"
+   ],
+   "imgs": [
+    {
+     "src": "/shop/img/products/sweet-grey-back.webp",
+     "fit": "contain",
+     "pos": "center",
+     "blend": "multiply"
+    }
+   ],
+   "weight_oz": 10,
+   "sort": 3
+  },
+  {
+   "key": "caviar-out-the-mud",
+   "name": "Caviar Out The Mud T-Shirt",
+   "price_cents": 6000,
+   "status": "active",
+   "cat": "tees",
+   "fit": "over",
+   "swap": false,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_sizes": [],
+   "eyebrow": "BloomPrint",
+   "desc": [
+    "A bold 'Caviar Out The Mud' print captures the essence of effortless style, crafted from heavyweight organic cotton and washed for a vintage effect. It is a shirt for anyone who appreciates unique, sustainable fashion. Our commitment to quality shines through in this 10.4oz cotton jersey to pay homage to basketball lovers, making this T-shirt a must-have for those who admire the artistry of basketball art."
+   ],
+   "details": [
+    "Oversized and boxy fit",
+    "Dropped shoulders",
+    "Made in Portugal",
+    "Fabric: 100% organic cotton | Rib 1x1 with 5% Lycra",
+    "Color: Cream",
+    "10.4oz | Heavyweight jersey | Unisex | Pre-shrunk 0–3%"
+   ],
+   "imgs": [
+    {
+     "src": "/shop/img/products/mud-back.webp",
+     "fit": "contain",
+     "pos": "center",
+     "blend": "multiply"
+    }
+   ],
+   "weight_oz": 10,
+   "sort": 4
+  },
+  {
+   "key": "got-clamped",
+   "name": "Got Clamped? T-Shirt",
+   "price_cents": 6000,
+   "status": "active",
+   "cat": "tees",
+   "fit": "over",
+   "swap": false,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_sizes": [],
+   "eyebrow": "BloomPrint",
+   "desc": [
+    "A bold 'Got Clamped?' print captures the essence of effortless style, crafted from heavyweight organic cotton and washed for a vintage effect. It is a shirt for anyone who appreciates unique, sustainable fashion. Our commitment to quality shines through in this 10.4oz cotton jersey to pay homage to basketball lovers, making this T-shirt a must-have for those who admire the artistry of basketball art."
+   ],
+   "details": [
+    "Oversized and boxy fit",
+    "Dropped shoulders",
+    "Made in Portugal",
+    "Fabric: 100% organic cotton | Rib 1x1 with 5% Lycra",
+    "Color: White",
+    "10.4oz | Heavyweight jersey | Unisex | Pre-shrunk 0–3%"
+   ],
+   "imgs": [
+    {
+     "src": "/shop/img/products/clamped-back.webp",
+     "fit": "contain",
+     "pos": "center",
+     "blend": "multiply"
+    }
+   ],
+   "weight_oz": 10,
+   "sort": 5
+  },
+  {
+   "key": "bloomberry-jam",
+   "name": "Bloomberry Jam T-Shirt, Washed Grey",
+   "price_cents": 6000,
+   "status": "active",
+   "cat": "tees",
+   "fit": "over",
+   "swap": false,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_sizes": [],
+   "eyebrow": "BloomPrint",
+   "desc": [
+    "A bold 'Bloomberry Jam' print captures the essence of effortless style, crafted from heavyweight organic cotton and washed for a vintage effect. It is a shirt for anyone who appreciates unique, sustainable fashion. Our commitment to quality shines through in this 10.4oz cotton jersey to pay homage to basketball lovers, making this T-shirt a must-have for those who admire the artistry of basketball art."
+   ],
+   "details": [
+    "Oversized and boxy fit",
+    "Dropped shoulders",
+    "Made in Portugal",
+    "Fabric: 100% organic cotton | Rib 1x1 with 5% Lycra",
+    "Color: Washed Grey",
+    "10.4oz | Heavyweight jersey | Unisex | Pre-shrunk 0–3%"
+   ],
+   "imgs": [
+    {
+     "src": "/shop/img/products/jam-grey-back.webp",
+     "fit": "contain",
+     "pos": "center",
+     "blend": "multiply"
+    }
+   ],
+   "weight_oz": 10,
+   "sort": 6
+  },
+  {
+   "key": "bloomberry-jam-black",
+   "name": "Bloomberry Jam T-Shirt, Washed Black",
+   "price_cents": 6000,
+   "status": "active",
+   "cat": "tees",
+   "fit": "over",
+   "swap": false,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_sizes": [],
+   "eyebrow": "BloomPrint",
+   "desc": [
+    "A bold 'Bloomberry Jam' print captures the essence of effortless style, crafted from heavyweight organic cotton and washed for a vintage effect. It is a shirt for anyone who appreciates unique, sustainable fashion. Our commitment to quality shines through in this 10.4oz cotton jersey to pay homage to basketball lovers, making this T-shirt a must-have for those who admire the artistry of basketball art."
+   ],
+   "details": [
+    "Oversized and boxy fit",
+    "Dropped shoulders",
+    "Made in Portugal",
+    "Fabric: 100% organic cotton | Rib 1x1 with 5% Lycra",
+    "Color: Washed Black",
+    "10.4oz | Heavyweight jersey | Unisex | Pre-shrunk 0–3%"
+   ],
+   "imgs": [
+    {
+     "src": "/shop/img/products/jam-black-back.webp",
+     "fit": "contain",
+     "pos": "center",
+     "blend": "multiply"
+    }
+   ],
+   "weight_oz": 10,
+   "sort": 7
+  }
+ ]
+}

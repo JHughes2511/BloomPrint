@@ -81,7 +81,6 @@ import RoleSelectScreen from './src/screens/RoleSelectScreen';
 import ResetPasswordScreen from './src/screens/ResetPasswordScreen';
 import JoinScreen from './src/screens/JoinScreen';
 import QuestionnaireScreen from './src/screens/QuestionnaireScreen';
-import ShopScreen from './src/screens/ShopScreen';
 import QuestionnaireResultsScreen from './src/screens/QuestionnaireResultsScreen';
 
 // Player screens
@@ -154,7 +153,6 @@ function HomeStack() {
       <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
       <Stack.Screen name="Questionnaire" component={QuestionnaireScreen} />
       <Stack.Screen name="QuestionnaireResults" component={QuestionnaireResultsScreen} />
-      <Stack.Screen name="Shop" component={ShopScreen} />
     </Stack.Navigator>
   );
 }
@@ -321,7 +319,6 @@ function PlayerHomeStack() {
       <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
       <Stack.Screen name="Questionnaire" component={QuestionnaireScreen} />
       <Stack.Screen name="QuestionnaireResults" component={QuestionnaireResultsScreen} />
-      <Stack.Screen name="Shop" component={ShopScreen} />
     </Stack.Navigator>
   );
 }
@@ -459,7 +456,6 @@ function AuthStack() {
       <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
       <Stack.Screen name="Questionnaire"  component={QuestionnaireScreen} />
       <Stack.Screen name="QuestionnaireResults" component={QuestionnaireResultsScreen} />
-      <Stack.Screen name="Shop" component={ShopScreen} />
       <Stack.Screen name="CoachLogin"     component={LoginScreen} />
       <Stack.Screen name="PlayerLogin"    component={PlayerLoginScreen} />
       <Stack.Screen name="PlayerRegister" component={PlayerRegisterScreen} />

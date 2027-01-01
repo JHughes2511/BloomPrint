@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BloomPrint Shop</title>
+<meta name="description" content="BloomPrint shop. Oversized heavyweight tees.">
+<meta property="og:title" content="BloomPrint Shop">
+<meta property="og:description" content="Oversized heavyweight tees.">
+<meta property="og:image" content="https://bloomprint.org/shop/img/photos/dribble.jpg">
+<meta property="og:url" content="https://bloomprint.org/shop">
+<meta name="theme-color" content="#F7F2EA">
+<link rel="icon" href="/shop/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/shop/img/brand/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/shop/img/brand/icon-192.png">
+<link rel="apple-touch-icon" href="/shop/img/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shop/css/site.css">
+</head>
+<body>
+<div id="app"><p style="padding:40px;font-family:'Hanken Grotesk',Helvetica,Arial,sans-serif">Loading BloomPrint…</p></div>
+<noscript><p style="padding:40px;font-family:'Hanken Grotesk',Helvetica,Arial,sans-serif">Please turn on JavaScript to shop BloomPrint.</p></noscript>
+<!--
+  PAGE TEMPLATE. Same format as the Claude Design mockup:
+  {{name}} inserts a value from renderVals() in /js/app.js; <sc-if value> shows a block when true;
+  <sc-for list as> repeats a block; onClick="{{ fn }}" binds a handler from renderVals().
+-->
+<template id="app-tpl">
+<div style="width:100%;min-height:100vh;display:flex;flex-direction:column;background:#F7F2EA">
+<div style="background:{{accent}};color:#fff;text-align:center;padding:9px 12px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="ann-l">{{annText}}</span><span class="ann-s">{{annShort}}</span></div>
+<header class="px" style="{{hdrStyle}}">
+<div style="display:flex;align-items:center;gap:18px;min-width:0">
+<button type="button" onClick="{{ openMenu }}" aria-label="Open menu" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;cursor:pointer;padding:0;margin-left:-10px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg></button>
+<nav aria-label="Primary" class="dnav" style="gap:22px"><sc-for list="{{nav}}" as="n"><button type="button" class="nl" onClick="{{ n.go }}" aria-current="{{n.current}}" style="{{n.style}}">{{n.label}}</button></sc-for></nav>
+</div>
+<button type="button" onClick="{{ goTop }}" aria-label="BloomPrint, home" style="background:none;border:0;padding:0;cursor:pointer;justify-self:center;display:block">
+<sc-if value="{{hdrClear}}"><img class="hlogo" src="/shop/img/brand/logo-white.png" alt="" style="display:block;height:38px;width:auto"></sc-if>
+<sc-if value="{{hdrSolid}}"><img class="hlogo" src="/shop/img/brand/logo-dark.png" alt="" style="display:block;height:38px;width:auto"></sc-if>
+</button>
+<div class="hicons" style="display:flex;justify-content:flex-end;align-items:center;gap:0;margin-right:-10px">
+<button type="button" class="hsearch" onClick="{{ openSearch }}" aria-label="Search" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;cursor:pointer;padding:0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button>
+<button type="button" class="hfav" onClick="{{ openFavs }}" aria-label="Favorites, {{favCount}} items" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;cursor:pointer;padding:0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="{{favHdrFill}}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.3C12 20.3 2.6 14.6 2.6 8.7 2.6 5.9 4.8 3.8 7.5 3.8c1.9 0 3.5 1.1 4.5 2.8 1-1.7 2.6-2.8 4.5-2.8 2.7 0 4.9 2.1 4.9 4.9 0 5.9-9.4 11.6-9.4 11.6z"></path></svg></button>
+<button type="button" onClick="{{ openAcct }}" aria-label="Account and Bloom Points" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;cursor:pointer;padding:0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg></button>
+<button type="button" onClick="{{ openBag }}" aria-label="Bag, {{bagCount}} items" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;cursor:pointer;padding:0;position:relative"><img src="/shop/img/brand/bag-icon.png" alt="" style="display:block;height:20px;width:auto;filter:{{bagFilter}}"><sc-if value="{{bagHas}}"><span style="position:absolute;top:6px;right:4px;min-width:16px;height:16px;border-radius:8px;background:{{badgeBg}};color:{{badgeFg}};font-size:10px;line-height:16px;text-align:center;padding:0 3px;box-sizing:border-box">{{bagCount}}</span></sc-if></button>
+</div>
+</header>
+<sc-if value="{{isHome}}">
+<section id="collection" class="hero" style="position:relative;margin-top:-64px;overflow:hidden;background:#222">
+<img class="dual1" src="{{slide.img}}" alt="{{slide.alt}}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:{{slide.pos}}">
+<img class="dual2" src="{{slide.img2}}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:{{slide.pos2}}">
+<div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.6),rgba(0,0,0,.05) 55%,rgba(0,0,0,.25))"></div>
+<button type="button" onClick="{{ slidePrev }}" aria-label="Previous slide" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;cursor:pointer;padding:0;position:absolute;left:4px;top:50%;transform:translateY(-50%);color:#fff"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<button type="button" onClick="{{ slideNext }}" aria-label="Next slide" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;cursor:pointer;padding:0;position:absolute;right:4px;top:50%;transform:translateY(-50%);color:#fff"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:0 20px 34px;color:#fff;text-align:center">
+<h1 class="disp" style="margin:0 0 8px;font-size:clamp(28px,4.4vw,52px);line-height:1.08">{{slide.title}}</h1>
+<p style="margin:0 auto 20px;max-width:520px;font-size:13px;line-height:1.6">{{slide.line}}</p>
+<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:10px"><button type="button" onClick="{{ slide.a }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;background:transparent;color:#fff;border:1px solid #fff;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer">{{slide.aLabel}}</button><button type="button" onClick="{{ slide.b }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;background:transparent;color:#fff;border:1px solid #fff;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer">{{slide.bLabel}}</button></div>
+<div role="group" aria-label="Slides" style="display:flex;justify-content:center;gap:6px;margin-top:22px"><sc-for list="{{dots}}" as="d"><button type="button" onClick="{{ d.go }}" aria-label="Slide {{d.n}}" aria-current="{{d.on}}" style="{{d.style}}"></button></sc-for></div>
+</div>
+</section>
+<section class="px" style="padding-top:28px;padding-bottom:36px">
+<h2 style="margin:0 0 16px;font-weight:400;font-size:11px;letter-spacing:.16em;text-transform:uppercase">New Arrivals</h2>
+<div class="rail"><sc-for list="{{railNew}}" as="p"><div style="scroll-snap-align:start;min-width:0"><div class="pc" style="position:relative;min-width:0">
+<div style="position:relative;aspect-ratio:4/5;background:#EFE8DC;overflow:hidden">
+<button type="button" onClick="{{ p.open }}" aria-label="View {{p.name}}" style="position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:none;cursor:pointer;display:block">
+<img class="{{p.fcls}}" src="{{p.front}}" alt="{{p.name}}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:{{p.frontFit}};object-position:{{p.frontPos}};mix-blend-mode:{{p.frontBlend}}">
+<sc-if value="{{p.swap}}"><img class="pb" src="{{p.back}}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:{{p.backFit}};object-position:{{p.backPos}};mix-blend-mode:{{p.backBlend}};opacity:0;transition:opacity .3s"></sc-if>
+</button>
+<button type="button" onClick="{{ p.fav }}" aria-pressed="{{p.favOn}}" aria-label="Save {{p.name}} to favorites" style="position:absolute;right:0;top:0;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:{{p.favColor}};cursor:pointer;padding:0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="{{p.favFill}}" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.3C12 20.3 2.6 14.6 2.6 8.7 2.6 5.9 4.8 3.8 7.5 3.8c1.9 0 3.5 1.1 4.5 2.8 1-1.7 2.6-2.8 4.5-2.8 2.7 0 4.9 2.1 4.9 4.9 0 5.9-9.4 11.6-9.4 11.6z"></path></svg></button><sc-if value="{{p.tag}}"><span style="position:absolute;left:8px;top:8px;background:#fff;color:#16242E;font-size:9px;letter-spacing:.14em;text-transform:uppercase;padding:4px 7px;pointer-events:none">{{p.tagLabel}}</span></sc-if>
+<sc-if value="{{p.canQuick}}"><div class="qa" style="position:absolute;left:8px;right:8px;bottom:8px;background:rgba(255,255,255,.97);padding:10px 8px;display:flex;flex-wrap:wrap;gap:4px;justify-content:center">
+<span style="width:100%;text-align:center;font-size:10px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:4px">Quick add</span>
+<sc-for list="{{p.quick}}" as="qq"><button type="button" class="qs" onClick="{{ qq.add }}">{{qq.label}}</button></sc-for>
+</div></sc-if>
+</div>
+<button type="button" onClick="{{ p.open }}" style="display:block;width:100%;background:none;border:0;padding:10px 2px 0;text-align:left;font:inherit;color:#16242E;cursor:pointer">
+<span style="display:block;font-size:13px;line-height:1.35">{{p.name}}</span>
+<span style="display:block;font-size:12px;color:#5F6B73;margin-top:4px">{{p.price}}</span>
+</button>
+</div></div></sc-for></div>
+<div style="text-align:center;margin-top:24px"><button type="button" onClick="{{ shopAll }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;background:transparent;color:#16242E;border:1px solid #16242E;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer">Shop all</button></div>
+</section>
+<section class="panel" style="position:relative;overflow:hidden;background:#222">
+<img class="dual1" src="/shop/img/photos/contest.jpg" alt="Contesting a shot with a pad" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%">
+<img class="dual2" src="/shop/img/photos/dribble.jpg" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%">
+<div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.6),rgba(0,0,0,0) 55%)"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:0 20px 34px;color:#fff;text-align:center">
+<h2 class="disp" style="margin:0 0 8px;font-size:clamp(26px,4vw,46px);line-height:1.08">Game So Sweet</h2>
+<p style="margin:0 auto 20px;max-width:520px;font-size:13px;line-height:1.6">Heavyweight and oversized, in cream and heather grey.</p>
+<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:10px"><button type="button" onClick="{{ shopTees }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;background:transparent;color:#fff;border:1px solid #fff;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer">Shop now</button><button type="button" onClick="{{ openSweet }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;background:transparent;color:#fff;border:1px solid #fff;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer">A closer look</button></div>
+</div>
+</section>
+<section id="look" class="px" style="padding-top:12px;padding-bottom:40px">
+<h2 style="margin:0 0 16px;font-weight:400;font-size:11px;letter-spacing:.16em;text-transform:uppercase">Shop the look</h2>
+<div class="lookgrid"><sc-for list="{{looks}}" as="lk"><div style="position:relative;aspect-ratio:3/4;background:#EAE2D5;overflow:hidden"><img src="{{lk.src}}" alt="{{lk.alt}}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%"><button type="button" onClick="{{ lk.go }}" aria-label="Shop {{lk.name}}" style="position:absolute;right:10px;bottom:10px;width:32px;height:32px;border-radius:50%;background:#fff;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#16242E"><img src="/shop/img/brand/bag-icon.png" alt="" style="display:block;height:14px;width:auto;filter:invert(1)"></button></div></sc-for></div>
+</section>
+<section style="background:#EFE8DC;padding:64px 20px;display:flex;flex-wrap:wrap;gap:32px 64px;align-items:center;justify-content:center">
+<div style="flex:0 1 300px;max-width:300px"><img src="/shop/img/brand/bloomberry-jam-art.png" alt="Bloomberry Jam print: a jam jar with a basketball on the label" loading="lazy" style="display:block;width:100%;height:auto"></div>
+<div style="flex:1 1 280px;max-width:420px;text-align:center"><div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:12px">The back print</div><h2 class="disp" style="margin:0 0 16px;font-size:40px;line-height:1.05">Bloomberry Jam</h2><p style="margin:0 0 24px;font-size:15px;line-height:1.7">A jar of jam with a basketball on the label, on washed grey and washed black.</p><button type="button" onClick="{{ openJam }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;background:transparent;color:#16242E;border:1px solid #16242E;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer">A closer look</button></div>
+</section>
+<section class="px" style="padding-top:28px;padding-bottom:36px">
+<h2 style="margin:0 0 16px;font-weight:400;font-size:11px;letter-spacing:.16em;text-transform:uppercase">T-Shirts</h2>
+<div class="rail"><sc-for list="{{railTees}}" as="p"><div style="scroll-snap-align:start;min-width:0"><div class="pc" style="position:relative;min-width:0">
+<div style="position:relative;aspect-ratio:4/5;background:#EFE8DC;overflow:hidden">
+<button type="button" onClick="{{ p.open }}" aria-label="View {{p.name}}" style="position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:none;cursor:pointer;display:block">
+<img class="{{p.fcls}}" src="{{p.front}}" alt="{{p.name}}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:{{p.frontFit}};object-position:{{p.frontPos}};mix-blend-mode:{{p.frontBlend}}">
+<sc-if value="{{p.swap}}"><img class="pb" src="{{p.back}}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:{{p.backFit}};object-position:{{p.backPos}};mix-blend-mode:{{p.backBlend}};opacity:0;transition:opacity .3s"></sc-if>
+</button>
+<button type="button" onClick="{{ p.fav }}" aria-pressed="{{p.favOn}}" aria-label="Save {{p.name}} to favorites" style="position:absolute;right:0;top:0;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:{{p.favColor}};cursor:pointer;padding:0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="{{p.favFill}}" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.3C12 20.3 2.6 14.6 2.6 8.7 2.6 5.9 4.8 3.8 7.5 3.8c1.9 0 3.5 1.1 4.5 2.8 1-1.7 2.6-2.8 4.5-2.8 2.7 0 4.9 2.1 4.9 4.9 0 5.9-9.4 11.6-9.4 11.6z"></path></svg></button><sc-if value="{{p.tag}}"><span style="position:absolute;left:8px;top:8px;background:#fff;color:#16242E;font-size:9px;letter-spacing:.14em;text-transform:uppercase;padding:4px 7px;pointer-events:none">{{p.tagLabel}}</span></sc-if>
+<sc-if value="{{p.canQuick}}"><div class="qa" style="position:absolute;left:8px;right:8px;bottom:8px;background:rgba(255,255,255,.97);padding:10px 8px;display:flex;flex-wrap:wrap;gap:4px;justify-content:center">
+<span style="width:100%;text-align:center;font-size:10px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:4px">Quick add</span>
+<sc-for list="{{p.quick}}" as="qq"><button type="button" class="qs" onClick="{{ qq.add }}">{{qq.label}}</button></sc-for>
+</div></sc-if>
+</div>
+<button type="button" onClick="{{ p.open }}" style="display:block;width:100%;background:none;border:0;padding:10px 2px 0;text-align:left;font:inherit;color:#16242E;cursor:pointer">
+<span style="display:block;font-size:13px;line-height:1.35">{{p.name}}</span>
+<span style="display:block;font-size:12px;color:#5F6B73;margin-top:4px">{{p.price}}</span>
+</button>
+</div></div></sc-for></div>
+<div style="text-align:center;margin-top:24px"><button type="button" onClick="{{ shopTees }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;background:transparent;color:#16242E;border:1px solid #16242E;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer">Shop all</button></div>
+</section>
+<section style="background:#0C2331;color:#fff;padding:64px 20px;text-align:center">
+<img src="/shop/img/brand/b-icon-white.png" alt="" style="display:block;height:44px;width:auto;margin:0 auto 18px">
+<h2 class="disp" style="margin:0 0 12px;font-size:40px;line-height:1.05">Bloom Points</h2>
+<p style="margin:0 auto 6px;max-width:460px;font-size:15px;line-height:1.7">Join and get {{bonus}} BP. Earn {{earn}} BP for every $1 you spend.</p>
+<p style="margin:0 auto 24px;max-width:460px;font-size:15px;line-height:1.7;color:#ccc">{{wRate}} BP = $1 off at checkout.</p>
+<button type="button" onClick="{{ openAcct }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;background:transparent;color:#fff;border:1px solid #fff;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer">{{pointsCta}}</button>
+</section>
+<section id="about" class="px" style="padding-top:80px;padding-bottom:80px;display:flex;flex-wrap:wrap;gap:40px;align-items:center">
+<div style="flex:1 1 320px;aspect-ratio:4/3;background:#EFE8DC;position:relative"><img src="/shop/img/products/caviar-front.webp" alt="Basketball Caviar T-Shirt" loading="lazy" style="position:absolute;inset:6%;width:88%;height:88%;object-fit:contain;mix-blend-mode:multiply"></div>
+<div style="flex:1 1 320px;max-width:520px">
+<div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:14px">BloomPrint</div>
+<h2 class="disp" style="margin:0 0 18px;font-size:34px;line-height:1.12">Made with 100% organic cotton.</h2>
+<p style="margin:0;font-size:15px;line-height:1.7;color:#34424B">Portugal is a hub for sustainable fashion and textile craftsmanship. Our organic cotton is grown without harmful chemicals or GMOs, and made to be soft and durable. Every piece is meant to cut waste and conserve water.</p>
+</div>
+</section>
+<section id="size" class="px" style="border-top:1px solid #E1D9CA;padding-top:56px;padding-bottom:56px">
+<h2 style="margin:0 0 32px;font-weight:400;font-size:11px;letter-spacing:.16em;text-transform:uppercase;text-align:center">Size guide</h2>
+<div style="display:grid;grid-template-columns:minmax(0,1fr);gap:48px 64px;max-width:520px;margin:0 auto">
+<div style="max-width:480px;width:100%;margin:0 auto"><div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:12px;text-align:center">Oversized &amp; boxy fit</div><img src="/shop/img/brand/size-oversized.jpg" alt="Oversized tee measurements, XS to XXL" loading="lazy" style="display:block;width:100%;height:auto"></div>
+</div></section>
+</sc-if>
+<sc-if value="{{isShop}}">
+<div class="px" style="padding-top:22px"><h1 class="disp" style="margin:0;font-size:clamp(26px,3.6vw,44px);line-height:1.1">{{shopTitle}}</h1></div>
+<sc-if value="{{shopTools}}"><div class="subbar" style="position:sticky;top:64px;z-index:30;background:#F7F2EA;border-bottom:1px solid #E1D9CA;display:flex;align-items:center;gap:8px;margin-top:10px">
+<div role="group" aria-label="Category" class="tabs" style="flex:1;min-width:0"><sc-for list="{{cats}}" as="c"><button type="button" onClick="{{ c.pick }}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}</button></sc-for></div>
+<button type="button" onClick="{{ openFilter }}" aria-label="Filter and sort" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;cursor:pointer;padding:0;flex:0 0 auto"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg></button>
+</div>
+<div class="px" style="display:flex;gap:16px;align-items:baseline;justify-content:space-between;padding-top:12px;padding-bottom:14px;font-size:13px;color:#34424B">
+<p style="margin:0;flex:1;min-width:0;{{descStyle}}">{{shopDesc}}</p>
+<button type="button" onClick="{{ toggleDesc }}" style="background:none;border:0;padding:0;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;color:#16242E;flex:0 0 auto">{{descBtn}}</button>
+</div>
+</sc-if><sc-if value="{{noShopTools}}"><div style="height:18px"></div></sc-if>
+<div class="px" style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#5F6B73;padding-bottom:14px">{{shopCount}}</div>
+<section class="px" style="padding-bottom:72px">
+<div class="pgrid"><sc-for list="{{shopEntries}}" as="p">
+<sc-if value="{{p.isCard}}"><div class="pc" style="position:relative;min-width:0">
+<div style="position:relative;aspect-ratio:4/5;background:#EFE8DC;overflow:hidden">
+<button type="button" onClick="{{ p.open }}" aria-label="View {{p.name}}" style="position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:none;cursor:pointer;display:block">
+<img class="{{p.fcls}}" src="{{p.front}}" alt="{{p.name}}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:{{p.frontFit}};object-position:{{p.frontPos}};mix-blend-mode:{{p.frontBlend}}">
+<sc-if value="{{p.swap}}"><img class="pb" src="{{p.back}}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:{{p.backFit}};object-position:{{p.backPos}};mix-blend-mode:{{p.backBlend}};opacity:0;transition:opacity .3s"></sc-if>
+</button>
+<button type="button" onClick="{{ p.fav }}" aria-pressed="{{p.favOn}}" aria-label="Save {{p.name}} to favorites" style="position:absolute;right:0;top:0;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:{{p.favColor}};cursor:pointer;padding:0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="{{p.favFill}}" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.3C12 20.3 2.6 14.6 2.6 8.7 2.6 5.9 4.8 3.8 7.5 3.8c1.9 0 3.5 1.1 4.5 2.8 1-1.7 2.6-2.8 4.5-2.8 2.7 0 4.9 2.1 4.9 4.9 0 5.9-9.4 11.6-9.4 11.6z"></path></svg></button><sc-if value="{{p.tag}}"><span style="position:absolute;left:8px;top:8px;background:#fff;color:#16242E;font-size:9px;letter-spacing:.14em;text-transform:uppercase;padding:4px 7px;pointer-events:none">{{p.tagLabel}}</span></sc-if>
+<sc-if value="{{p.canQuick}}"><div class="qa" style="position:absolute;left:8px;right:8px;bottom:8px;background:rgba(255,255,255,.97);padding:10px 8px;display:flex;flex-wrap:wrap;gap:4px;justify-content:center">
+<span style="width:100%;text-align:center;font-size:10px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:4px">Quick add</span>
+<sc-for list="{{p.quick}}" as="qq"><button type="button" class="qs" onClick="{{ qq.add }}">{{qq.label}}</button></sc-for>
+</div></sc-if>
+</div>
+<button type="button" onClick="{{ p.open }}" style="display:block;width:100%;background:none;border:0;padding:10px 2px 0;text-align:left;font:inherit;color:#16242E;cursor:pointer">
+<span style="display:block;font-size:13px;line-height:1.35">{{p.name}}</span>
+<span style="display:block;font-size:12px;color:#5F6B73;margin-top:4px">{{p.price}}</span>
+</button>
+</div></sc-if>
+<sc-if value="{{p.isPromo}}"><button type="button" onClick="{{ p.go }}" style="position:relative;display:block;width:100%;aspect-ratio:4/5;border:0;padding:0;background:#222;overflow:hidden;cursor:pointer;text-align:left;color:#fff;font:inherit"><img src="{{p.img}}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%"><span style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.55),rgba(0,0,0,0) 50%)"></span><span class="disp" style="position:absolute;left:14px;bottom:34px;font-size:22px">{{p.title}}</span><span style="position:absolute;left:14px;bottom:14px;font-size:10px;letter-spacing:.16em;text-transform:uppercase">{{p.sub}}</span></button></sc-if>
+</sc-for></div>
+<sc-if value="{{shopEmpty}}"><p style="font-size:15px;color:#5F6B73;line-height:1.7">{{shopEmptyText}}</p><sc-if value="{{noShopTools}}"><button type="button" onClick="{{ shopAll }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 28px;background:#1F6F9B;color:#fff;border:0;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;margin-top:8px">Shop all</button></sc-if></sc-if>
+</section>
+</sc-if>
+<sc-if value="{{isProduct}}">
+<nav aria-label="Breadcrumb" class="px" style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#5F6B73;padding-top:14px;padding-bottom:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button type="button" class="nl" onClick="{{ goTop }}" style="font-size:10px;color:#5F6B73;padding:4px 0">Home</button><span aria-hidden="true">›</span><button type="button" class="nl" onClick="{{ cur.goCat }}" style="font-size:10px;color:#5F6B73;padding:4px 0">{{cur.catLabel}}</button><span aria-hidden="true">›</span><span>{{cur.name}}</span></nav>
+<div class="pdp">
+<div class="pdpimg">
+<div onTouchStart="{{ cur.ts }}" onTouchEnd="{{ cur.te }}" style="{{cur.boxStyle}}">
+<img src="{{cur.main.src}}" alt="{{cur.main.alt}}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:{{cur.main.fit}};object-position:{{cur.main.pos}};mix-blend-mode:{{cur.main.blend}}">
+<sc-if value="{{cur.multi}}">
+<button type="button" onClick="{{ cur.prev }}" aria-label="Previous image" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;cursor:pointer;padding:0;position:absolute;left:2px;top:50%;transform:translateY(-50%);color:#16242E"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<button type="button" onClick="{{ cur.next }}" aria-label="Next image" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;cursor:pointer;padding:0;position:absolute;right:2px;top:50%;transform:translateY(-50%);color:#16242E"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button>
+</sc-if>
+<sc-if value="{{cur.soldOut}}"><span style="position:absolute;left:12px;top:12px;background:#fff;font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:5px 9px">{{cur.tagLabel}}</span></sc-if>
+</div>
+<sc-if value="{{cur.multi}}"><div aria-hidden="true" style="height:2px;background:#E1D9CA;position:relative"><div style="{{cur.bar}}"></div></div></sc-if>
+<div class="thumbs" style="display:flex;gap:6px;margin-top:8px;overflow-x:auto"><sc-for list="{{cur.thumbs}}" as="t"><button type="button" onClick="{{ t.pick }}" aria-label="Show image {{t.n}}" aria-current="{{t.on}}" style="{{t.style}}"><img src="{{t.src}}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:{{t.fit}};object-position:{{t.pos}};mix-blend-mode:{{t.blend}}"></button></sc-for></div>
+</div>
+<div class="pdpinfo">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px"><div style="font-size:11px;color:#5F6B73">{{cur.eyebrow}}</div><button type="button" onClick="{{ cur.fav }}" aria-pressed="{{cur.favOn}}" aria-label="Save {{cur.name}} to favorites" style="flex:0 0 auto;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:#16242E;cursor:pointer;padding:0;margin:-14px -12px -14px 0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="{{cur.favFill}}" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.3C12 20.3 2.6 14.6 2.6 8.7 2.6 5.9 4.8 3.8 7.5 3.8c1.9 0 3.5 1.1 4.5 2.8 1-1.7 2.6-2.8 4.5-2.8 2.7 0 4.9 2.1 4.9 4.9 0 5.9-9.4 11.6-9.4 11.6z"></path></svg></button></div>
+<h1 style="margin:0 0 10px;font-size:22px;font-weight:400;line-height:1.3">{{cur.name}}</h1>
+<div style="font-size:15px;margin-bottom:6px">{{cur.price}}</div>
+<sc-if value="{{cur.canEarn}}"><div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#34424B;margin-bottom:6px"><img src="/shop/img/brand/b-icon.png" alt="" style="height:14px;width:auto">Earn {{cur.earnLabel}} with this item</div></sc-if>
+<div style="border-top:1px solid #EAE2D5;margin:18px 0 0"></div>
+<sc-if value="{{cur.hasColors}}"><div style="margin:18px 0 10px;font-size:11px;letter-spacing:.16em;text-transform:uppercase">Color: {{cur.colorName}}</div><div role="group" aria-label="Color" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:6px"><sc-for list="{{cur.colors}}" as="cl"><button type="button" onClick="{{ cl.pick }}" aria-pressed="{{cl.on}}" aria-label="{{cl.label}}" title="{{cl.label}}" style="{{cl.style}}"><img src="{{cl.src}}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:{{cl.fit}};object-position:{{cl.pos}};mix-blend-mode:{{cl.blend}}"></button></sc-for></div></sc-if>
+<sc-if value="{{cur.hasSizes}}">
+<div style="display:flex;justify-content:space-between;align-items:center;margin:18px 0 10px;font-size:11px;letter-spacing:.16em;text-transform:uppercase"><span>Size{{cur.sizeLabel}}</span><sc-if value="{{cur.hasChart}}"><button type="button" onClick="{{ tabFit }}" style="background:none;border:0;padding:6px 0;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;color:#16242E">View size guide</button></sc-if></div>
+<div role="group" aria-label="Size" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:16px"><sc-for list="{{cur.sizes}}" as="s"><button type="button" onClick="{{ s.pick }}" aria-pressed="{{s.on}}" disabled="{{s.out}}" style="{{s.style}}">{{s.label}}</button></sc-for></div>
+</sc-if>
+<div style="margin-top:16px"><button type="button" onClick="{{ addToBag }}" disabled="{{cur.disabled}}" style="{{cur.btnStyle}}">{{cur.btnLabel}}</button></div>
+<sc-if value="{{sizeMsg}}"><div role="alert" style="margin-top:10px;font-size:13px;color:#a11">Please select a size.</div></sc-if>
+<sc-if value="{{cur.canNotify}}"><div style="margin-top:14px;padding:16px;background:#F3EDE3">
+<sc-if value="{{cur.notified}}"><div style="font-size:14px">Thanks. We'll email you when it's available.</div></sc-if>
+<sc-if value="{{cur.notNotified}}"><label for="nm" style="display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:10px">Email me when it's available</label><div style="display:flex"><input id="nm" type="email" autocomplete="email" placeholder="Email" style="flex:1;min-width:0;border:1px solid #16242E;border-right:0;padding:12px;font:inherit;font-size:14px;background:#fff;border-radius:0"><button type="button" onClick="{{ notify }}" style="background:#1F6F9B;color:#fff;border:0;padding:0 16px;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;min-height:44px">Notify me</button></div></sc-if>
+</div></sc-if>
+<div role="tablist" aria-label="Product information" style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #E1D9CA;margin-top:32px"><sc-for list="{{cur.tabs}}" as="tb"><button type="button" role="tab" aria-selected="{{tb.on}}" onClick="{{ tb.pick }}" style="{{tb.style}}">{{tb.label}}</button></sc-for></div>
+<div style="padding:18px 0 8px;font-size:14px;line-height:1.75;color:#34424B">
+<sc-for list="{{cur.tabParas}}" as="pp"><p style="margin:0 0 12px">{{pp}}</p></sc-for>
+<sc-if value="{{cur.tabHasBullets}}"><ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.9"><sc-for list="{{cur.tabBullets}}" as="bb"><li>{{bb}}</li></sc-for></ul></sc-if>
+<sc-if value="{{cur.tabHasChart}}"><img src="{{cur.tabChart}}" alt="Size chart" style="display:block;width:100%;height:auto;margin-top:8px"></sc-if>
+</div>
+<sc-if value="{{ctl.show}}">
+<div style="border-top:1px solid #E1D9CA;margin-top:24px;padding-top:24px">
+<h2 class="disp" style="margin:0 0 16px;font-size:20px">Complete the look</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<button type="button" onClick="{{ ctl.open }}" style="position:relative;flex:0 0 96px;aspect-ratio:4/5;background:#EFE8DC;border:0;padding:0;cursor:pointer;overflow:hidden" aria-label="View {{ctl.name}}"><img src="{{ctl.src}}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:{{ctl.fit}};mix-blend-mode:{{ctl.blend}}"></button>
+<div style="flex:1;min-width:0;font-size:13px;line-height:1.5"><div>{{ctl.name}}</div><div style="color:#5F6B73;margin-top:4px">{{ctl.price}}</div></div>
+</div>
+<div style="display:flex;gap:8px;margin-top:12px"><label for="ctls" style="position:absolute;left:-9999px">Size for {{ctl.name}}</label><select id="ctls" value="{{ctl.size}}" onChange="{{ ctl.pickSize }}" style="flex:0 0 96px;min-height:44px;border:1px solid #16242E;background:#fff;font:inherit;font-size:12px;padding:0 8px;border-radius:0"><sc-for list="{{ctl.sizes}}" as="o"><option value="{{o}}">{{o}}</option></sc-for></select><button type="button" onClick="{{ ctl.add }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;background:#1F6F9B;color:#fff;border:0;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;flex:1">Add to cart</button></div>
+</div>
+</sc-if>
+</div>
+</div>
+<section class="px" style="padding-top:56px;padding-bottom:40px"><h2 class="disp" style="margin:0 0 18px;font-size:20px">Related products</h2>
+<div class="pgrid"><sc-for list="{{cur.related}}" as="p"><div class="pc" style="position:relative;min-width:0">
+<div style="position:relative;aspect-ratio:4/5;background:#EFE8DC;overflow:hidden">
+<button type="button" onClick="{{ p.open }}" aria-label="View {{p.name}}" style="position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:none;cursor:pointer;display:block">
+<img class="{{p.fcls}}" src="{{p.front}}" alt="{{p.name}}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:{{p.frontFit}};object-position:{{p.frontPos}};mix-blend-mode:{{p.frontBlend}}">
+<sc-if value="{{p.swap}}"><img class="pb" src="{{p.back}}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:{{p.backFit}};object-position:{{p.backPos}};mix-blend-mode:{{p.backBlend}};opacity:0;transition:opacity .3s"></sc-if>
+</button>
+<button type="button" onClick="{{ p.fav }}" aria-pressed="{{p.favOn}}" aria-label="Save {{p.name}} to favorites" style="position:absolute;right:0;top:0;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:{{p.favColor}};cursor:pointer;padding:0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="{{p.favFill}}" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.3C12 20.3 2.6 14.6 2.6 8.7 2.6 5.9 4.8 3.8 7.5 3.8c1.9 0 3.5 1.1 4.5 2.8 1-1.7 2.6-2.8 4.5-2.8 2.7 0 4.9 2.1 4.9 4.9 0 5.9-9.4 11.6-9.4 11.6z"></path></svg></button><sc-if value="{{p.tag}}"><span style="position:absolute;left:8px;top:8px;background:#fff;color:#16242E;font-size:9px;letter-spacing:.14em;text-transform:uppercase;padding:4px 7px;pointer-events:none">{{p.tagLabel}}</span></sc-if>
+<sc-if value="{{p.canQuick}}"><div class="qa" style="position:absolute;left:8px;right:8px;bottom:8px;background:rgba(255,255,255,.97);padding:10px 8px;display:flex;flex-wrap:wrap;gap:4px;justify-content:center">
+<span style="width:100%;text-align:center;font-size:10px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:4px">Quick add</span>
+<sc-for list="{{p.quick}}" as="qq"><button type="button" class="qs" onClick="{{ qq.add }}">{{qq.label}}</button></sc-for>
+</div></sc-if>
+</div>
+<button type="button" onClick="{{ p.open }}" style="display:block;width:100%;background:none;border:0;padding:10px 2px 0;text-align:left;font:inherit;color:#16242E;cursor:pointer">
+<span style="display:block;font-size:13px;line-height:1.35">{{p.name}}</span>
+<span style="display:block;font-size:12px;color:#5F6B73;margin-top:4px">{{p.price}}</span>
+</button>
+</div></sc-for></div></section>
+<div style="position:fixed;left:0;right:0;bottom:0;z-index:35;background:#F7F2EA;border-top:1px solid #E1D9CA;display:flex;align-items:center;gap:12px;padding:10px 12px">
+<div style="position:relative;flex:0 0 40px;height:48px;background:#EFE8DC;overflow:hidden"><img src="{{cur.thumb.src}}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:{{cur.thumb.fit}};object-position:{{cur.thumb.pos}};mix-blend-mode:{{cur.thumb.blend}}"></div>
+<div style="flex:1;min-width:0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;line-height:1.4"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{cur.name}}</div><div style="color:#5F6B73;text-transform:none;letter-spacing:0;font-size:13px">{{cur.price}}</div></div>
+<button type="button" onClick="{{ addToBag }}" disabled="{{cur.disabled}}" style="{{cur.barBtn}}">{{cur.barLabel}}</button>
+</div>
+<div style="height:72px"></div>
+</sc-if>
+<sc-if value="{{isCheckout}}">
+<section class="px" style="padding-top:28px;padding-bottom:96px">
+<div style="max-width:1120px;margin:0 auto">
+<nav aria-label="Breadcrumb" style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#5F6B73;margin-bottom:14px;display:flex;gap:8px;align-items:center"><button type="button" class="nl" onClick="{{ openBag }}" style="font-size:10px;color:#5F6B73;padding:4px 0">Bag</button><span aria-hidden="true">›</span><span>Checkout</span></nav>
+<h1 class="disp" style="margin:0 0 28px;font-size:clamp(28px,3.6vw,44px);line-height:1.1">Checkout</h1>
+<sc-if value="{{coEmpty}}"><p style="font-size:15px;color:#5F6B73">Your bag is empty. <button type="button" class="nl" onClick="{{ shopAll }}" style="border-bottom:1px solid #16242E">Shop all</button></p></sc-if>
+<sc-if value="{{coHasItems}}">
+<div style="display:flex;flex-wrap:wrap;gap:36px 56px;align-items:flex-start">
+<div style="flex:3 1 420px;min-width:0">
+<h2 style="margin:0 0 12px;font-weight:400;font-size:11px;letter-spacing:.16em;text-transform:uppercase">Contact</h2>
+<div class="cohalf" style="margin-bottom:28px"><sc-for list="{{coContact}}" as="f"><div class="{{f.cls}}"><label for="{{f.id}}" class="lbl">{{f.label}}</label><input id="{{f.id}}" class="fld" type="{{f.type}}" autocomplete="{{f.ac}}" value="{{f.value}}" onChange="{{ f.set }}"></div></sc-for></div>
+<h2 style="margin:0 0 12px;font-weight:400;font-size:11px;letter-spacing:.16em;text-transform:uppercase">Delivery</h2>
+<div role="group" aria-label="Delivery method" style="display:grid;gap:8px;margin-bottom:20px"><sc-for list="{{coMethods}}" as="m"><button type="button" onClick="{{ m.pick }}" aria-pressed="{{m.on}}" style="{{m.style}}"><span>{{m.label}}</span><span style="color:#5F6B73">{{m.price}}</span></button></sc-for></div>
+<sc-if value="{{coShip}}"><div class="cohalf" style="margin-bottom:28px"><sc-for list="{{coAddress}}" as="f"><div class="{{f.cls}}"><label for="{{f.id}}" class="lbl">{{f.label}}</label><input id="{{f.id}}" class="fld" type="{{f.type}}" autocomplete="{{f.ac}}" value="{{f.value}}" onChange="{{ f.set }}"></div></sc-for></div></sc-if>
+<sc-if value="{{coPickup}}"><p style="margin:0 0 28px;font-size:14px;line-height:1.7;color:#34424B">{{pickupNote}}</p></sc-if>
+<h2 style="margin:0 0 12px;font-weight:400;font-size:11px;letter-spacing:.16em;text-transform:uppercase">Payment</h2>
+<div style="border:1px solid #16242E;padding:16px;margin-bottom:16px;font-size:14px;line-height:1.7"><div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:6px">Pay with Zelle</div>After you place your order, you'll get an order code and our Zelle details. Send the total with the code in the memo and your order is confirmed automatically.</div>
+<sc-if value="{{signedIn}}"><button type="button" onClick="{{ toggleUsePts }}" aria-pressed="{{usePts}}" style="display:flex;align-items:center;gap:10px;width:100%;background:#F3EDE3;border:0;padding:12px;font:inherit;font-size:13px;cursor:pointer;margin-bottom:16px;text-align:left;color:#16242E"><img src="/shop/img/brand/b-icon.png" alt="" style="height:18px;width:auto"><span style="flex:1">{{usePtsLabel}}</span><span style="font-size:11px;letter-spacing:.16em;text-transform:uppercase">{{usePtsState}}</span></button></sc-if>
+<sc-if value="{{signedOut}}"><button type="button" onClick="{{ openAcct }}" style="display:flex;align-items:center;gap:10px;width:100%;background:#F3EDE3;border:0;padding:12px;font:inherit;font-size:13px;cursor:pointer;margin-bottom:16px;text-align:left;color:#16242E"><img src="/shop/img/brand/b-icon.png" alt="" style="height:18px;width:auto"><span>Sign in to earn {{earnBag}} and use your Bloom Points</span></button></sc-if>
+<sc-if value="{{coError}}"><div role="alert" style="margin:0 0 14px;font-size:14px;color:#a11">{{coErrorMsg}}</div></sc-if>
+<sc-if value="{{coOpen}}"><button type="button" onClick="{{ placeOrder }}" disabled="{{coBusy}}" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;background:#1F6F9B;color:#fff;border:0;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;width:100%;min-height:54px">{{coBtn}}</button>
+<p style="margin:12px 0 0;font-size:12px;color:#5F6B73">Charged in US dollars. By placing an order you agree to our shipping and returns policy.</p></sc-if><sc-if value="{{coClosed}}"><div role="status" style="border:1px solid #16242E;padding:16px;font-size:14px;line-height:1.7"><div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:6px">Online checkout opens soon</div>Until then, visit us at 419 Putnam Avenue, Brooklyn, or call +1 (347) 240-5913 to order.</div></sc-if>
+</div>
+<aside aria-label="Order summary" style="flex:2 1 320px;min-width:0;background:#F3EDE3;padding:20px">
+<h2 style="margin:0 0 16px;font-weight:400;font-size:11px;letter-spacing:.16em;text-transform:uppercase">Order summary</h2>
+<sc-for list="{{bagItems}}" as="b"><div style="display:flex;gap:12px;margin-bottom:14px"><div style="position:relative;width:56px;aspect-ratio:4/5;background:#ececec;flex:0 0 auto;overflow:hidden"><img src="{{b.src}}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:{{b.fit}};object-position:{{b.pos}};mix-blend-mode:{{b.blend}}"></div><div style="flex:1;min-width:0;font-size:13px;line-height:1.5"><div>{{b.name}}</div><div style="color:#5F6B73">Size {{b.size}} · Qty {{b.qty}}</div></div><div style="font-size:13px">{{b.lineUsd}}</div></div></sc-for>
+<div style="border-top:1px solid #E1D9CA;margin:16px 0 12px"></div>
+<div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:8px"><span>Subtotal</span><span>{{coSub}}</span></div>
+<div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:8px"><span>Shipping</span><span>{{coShipCost}}</span></div>
+<sc-if value="{{coHasTax}}"><div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:8px"><span>Sales tax</span><span>{{coTax}}</span></div></sc-if>
+<sc-if value="{{hasDisc}}"><div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:8px"><span>Bloom Points</span><span>−{{coDisc}}</span></div></sc-if>
+<div style="display:flex;justify-content:space-between;font-size:16px;margin-top:12px;padding-top:12px;border-top:1px solid #E1D9CA"><span>Total</span><span>{{coTotal}}</span></div>
+</aside>
+</div>
+</sc-if>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{isOrder}}">
+<section class="px" style="padding-top:36px;padding-bottom:96px">
+<div style="max-width:640px;margin:0 auto">
+<sc-if value="{{ordLoading}}"><p style="font-size:15px;color:#5F6B73">Loading your order…</p></sc-if>
+<sc-if value="{{ordMissing}}"><p style="font-size:15px;color:#5F6B73">We couldn't find that order. Check the link in your confirmation, or contact us.</p></sc-if>
+<sc-if value="{{ordReady}}">
+<div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#5F6B73;margin-bottom:10px">{{ord.statusLabel}}</div>
+<h1 class="disp" style="margin:0 0 10px;font-size:clamp(28px,4vw,44px);line-height:1.1">{{ord.heading}}</h1>
+<p style="margin:0 0 24px;font-size:15px;line-height:1.7;color:#34424B">{{ord.sub}}</p>
+<sc-if value="{{ord.awaiting}}">
+<div style="border:1px solid #16242E;padding:20px;margin-bottom:24px">
+<div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:14px">Pay with Zelle</div>
+<ol style="margin:0;padding-left:20px;font-size:15px;line-height:1.9">
+<li>Open your bank app and choose Zelle.</li>
+<li>Send <b style="font-weight:500">{{ord.total}}</b> to <b style="font-weight:500">{{zelleTo}}</b> ({{zelleName}}).</li>
+<li>Put this code in the memo: <b style="font-weight:500;letter-spacing:.06em">{{ord.code}}</b></li>
+</ol>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button type="button" onClick="{{ copyCode }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;background:#1F6F9B;color:#fff;border:0;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer">{{copyLabel}}</button><button type="button" onClick="{{ copyZelle }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;background:transparent;color:#16242E;border:1px solid #16242E;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer">Copy Zelle email or phone</button></div>
+<p style="margin:14px 0 0;font-size:13px;color:#5F6B73;line-height:1.6">This page updates on its own once your payment arrives, usually within a few minutes. Unpaid orders are released after {{holdHours}} hours.</p>
+</div>
+</sc-if>
+<sc-if value="{{ord.hasTracking}}"><p style="margin:0 0 24px;font-size:15px">Tracking: <a href="{{ord.trackingUrl}}" target="_blank" rel="noopener" style="color:#16242E">{{ord.tracking}}</a></p></sc-if>
+<div style="background:#F3EDE3;padding:20px">
+<div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:14px">Order {{ord.code}}</div>
+<sc-for list="{{ord.items}}" as="i"><div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:8px"><span>{{i.name}} · {{i.size}} × {{i.qty}}</span><span>{{i.line}}</span></div></sc-for>
+<div style="border-top:1px solid #E1D9CA;margin:12px 0"></div>
+<div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:8px"><span>Shipping</span><span>{{ord.shipping}}</span></div>
+<sc-if value="{{ord.hasTax}}"><div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:8px"><span>Sales tax</span><span>{{ord.tax}}</span></div></sc-if>
+<sc-if value="{{ord.hasDisc}}"><div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:8px"><span>Bloom Points</span><span>−{{ord.disc}}</span></div></sc-if>
+<div style="display:flex;justify-content:space-between;font-size:16px;margin-top:8px"><span>Total</span><span>{{ord.total}}</span></div>
+<sc-if value="{{ord.hasEarn}}"><p style="margin:14px 0 0;font-size:13px;color:#34424B">You'll earn {{ord.earn}} BP once payment is confirmed.</p></sc-if>
+</div>
+</sc-if>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{isDiary}}">
+<section class="px" style="padding-top:28px;padding-bottom:96px">
+<div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#5F6B73;margin-bottom:14px"><button type="button" class="nl" onClick="{{ goTop }}" style="font-size:11px;color:#5F6B73">Home</button> &nbsp;/&nbsp; Diary</div>
+<h1 class="disp" style="margin:0 0 36px;font-size:48px;line-height:1.05">Diary</h1>
+<div style="display:flex;flex-wrap:wrap;gap:40px 56px;align-items:flex-start">
+<div style="flex:3 1 520px;min-width:0">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px">
+<h2 class="disp" style="margin:0;font-size:28px">{{calTitle}}</h2>
+<div style="display:flex;gap:6px;align-items:center"><button type="button" class="nl" onClick="{{ calToday }}" style="margin-right:10px;font-size:11px">Today</button><button type="button" onClick="{{ calPrev }}" aria-label="Previous month" style="width:44px;height:44px;border:1px solid #D9D2C7;background:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#16242E"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><button type="button" onClick="{{ calNext }}" aria-label="Next month" style="width:44px;height:44px;border:1px solid #D9D2C7;background:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#16242E"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button></div>
+</div>
+<div aria-hidden="true" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:4px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#5F6B73;text-align:left"><span style="padding:4px 8px">Sun</span><span style="padding:4px 8px">Mon</span><span style="padding:4px 8px">Tue</span><span style="padding:4px 8px">Wed</span><span style="padding:4px 8px">Thu</span><span style="padding:4px 8px">Fri</span><span style="padding:4px 8px">Sat</span></div>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">
+<sc-for list="{{cells}}" as="c"><sc-if value="{{c.blank}}"><span style="{{c.style}}"></span></sc-if><sc-if value="{{c.real}}"><button type="button" onClick="{{ c.pick }}" aria-label="{{c.aria}}" style="{{c.style}}">{{c.label}}<sc-if value="{{c.has}}"><span aria-hidden="true" style="{{c.dot}}"></span></sc-if></button></sc-if></sc-for>
+</div>
+<div style="margin-top:40px"><h2 style="margin:0 0 12px;font-weight:400;font-size:11px;letter-spacing:.16em;text-transform:uppercase">All entries</h2>
+<sc-if value="{{noEntries}}"><p style="font-size:15px;color:#5F6B73">No entries yet.</p></sc-if>
+<sc-for list="{{allEntries}}" as="ae"><button type="button" onClick="{{ ae.go }}" style="display:flex;width:100%;gap:24px;align-items:baseline;background:none;border:0;border-bottom:1px solid #EAE2D5;padding:14px 0;font:inherit;color:#16242E;cursor:pointer;text-align:left"><span style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#5F6B73;flex:0 0 120px">{{ae.date}}</span><span style="font-size:16px">{{ae.title}}{{ae.more}}</span></button></sc-for>
+</div>
+</div>
+<div style="flex:2 1 340px;min-width:0">
+<div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#5F6B73;margin-bottom:8px">Selected day</div>
+<h2 class="disp" style="margin:0 0 24px;font-size:28px">{{dayTitle}}</h2>
+<sc-if value="{{dayEmpty}}"><p style="margin:0 0 28px;font-size:15px;color:#5F6B73">No entries for this day.</p></sc-if>
+<sc-for list="{{dayEntries}}" as="de"><article style="margin-bottom:32px"><sc-if value="{{de.hasImg}}"><img src="{{de.img}}" alt="" loading="lazy" style="display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 20%;margin-bottom:16px"></sc-if><h3 style="margin:0 0 8px;font-size:15px;font-weight:400;letter-spacing:.08em;text-transform:uppercase">{{de.title}}</h3><p style="margin:0;font-size:15px;line-height:1.7;color:#34424B;white-space:pre-line">{{de.body}}</p></article></sc-for>
+</div>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{isCommunity}}">
+<section class="px" style="padding-top:28px;padding-bottom:96px">
+<div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#5F6B73;margin-bottom:14px"><button type="button" class="nl" onClick="{{ goTop }}" style="font-size:11px;color:#5F6B73">Home</button> &nbsp;/&nbsp; Community</div>
+<h1 class="disp" style="margin:0 0 36px;font-size:48px;line-height:1.05">Community</h1>
+<div style="column-width:280px;column-gap:8px">
+<sc-for list="{{community}}" as="ci"><img src="{{ci.src}}" alt="{{ci.alt}}" loading="lazy" style="display:block;width:100%;height:auto;margin:0 0 8px;break-inside:avoid"></sc-for>
+</div>
+<div style="margin-top:56px;border-top:1px solid #E1D9CA;padding-top:28px"><div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:14px">Featuring</div><p style="margin:0;font-size:14px;letter-spacing:.1em;line-height:2.1"><sc-for list="{{handles}}" as="hd"><a href="{{hd.url}}" target="_blank" rel="noopener" style="color:#16242E;text-decoration:underline;text-underline-offset:3px;margin-right:16px;display:inline-block;padding:4px 0">@{{hd.name}}</a> </sc-for></p></div>
+</section>
+</sc-if>
+<footer style="background:#EFE8DC;padding:8px 20px 0;margin-top:auto">
+<div style="max-width:1376px;margin:0 auto">
+<sc-for list="{{foot}}" as="fo"><div style="border-bottom:1px solid #E1D9CA">
+<button type="button" onClick="{{ fo.toggle }}" aria-expanded="{{fo.open}}" style="width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:0;border-bottom:1px solid #EAE2D5;padding:0;min-height:52px;font:inherit;color:#16242E;cursor:pointer;text-align:left;font-size:11px;letter-spacing:.16em;text-transform:uppercase;border-bottom:0;background:none">{{fo.title}}<span aria-hidden="true" style="display:inline-flex;transform:{{fo.rot}}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></span></button>
+<sc-if value="{{fo.open}}"><div style="padding:0 0 18px">
+<sc-if value="{{fo.isJoin}}"><sc-if value="{{joined}}"><p style="margin:0;font-size:14px">{{joinMsg}}</p></sc-if>
+<sc-if value="{{notJoined}}"><p style="margin:0 0 12px;font-size:13px;color:#34424B">New drops first, plus {{bonus}} Bloom Points when you join.</p><div style="display:flex"><label for="fje" style="position:absolute;left:-9999px">Email</label><input id="fje" type="email" autocomplete="email" placeholder="Email" style="flex:1;min-width:0;border:1px solid #16242E;border-right:0;padding:12px;font:inherit;font-size:14px;background:#fff;border-radius:0"><button type="button" onClick="{{ join }}" data-input="fje" style="background:#1F6F9B;color:#fff;border:0;padding:0 18px;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;min-height:44px;cursor:pointer">Submit</button></div></sc-if></sc-if>
+<div style="display:flex;flex-direction:column;align-items:flex-start;gap:12px"><sc-for list="{{fo.links}}" as="fl"><button type="button" class="fl" onClick="{{ fl.go }}">{{fl.label}}</button></sc-for></div>
+</div></sc-if>
+</div></sc-for>
+<div style="max-width:320px;padding:24px 0 8px"><label for="fcur" class="lbl">Select currency</label><div style="position:relative"><select id="fcur" value="{{currency}}" onChange="{{ onCurrency }}" style="width:100%;min-height:44px;border:1px solid #CFC6B6;background:#fff;font:inherit;font-size:12px;letter-spacing:.08em;padding:0 44px 0 12px;color:#16242E;appearance:none;-webkit-appearance:none;border-radius:0"><option value="USD">US / $</option><option value="CAD">Canada / CA$</option><option value="EUR">Euro / €</option><option value="GBP">UK / £</option><option value="AUD">Australia / A$</option><option value="JPY">Japan / ¥</option><option value="CHF">Switzerland / CHF</option><option value="XCD">Eastern Caribbean / EC$</option><option value="BBD">Barbados / Bds$</option><option value="W">Bloom Points / BP</option></select><span aria-hidden="true" style="position:absolute;right:16px;top:50%;transform:translateY(-50%);pointer-events:none;display:flex"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></span></div></div>
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:22px 0 26px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#5F6B73">
+<span style="display:inline-flex;align-items:center;gap:10px"><img src="/shop/img/brand/b-icon.png" alt="" style="height:18px;width:auto;display:block">© {{year}} BloomPrint</span><sc-if value="{{hasIg}}"><a href="{{instagramUrl}}" target="_blank" rel="noopener" style="color:#5F6B73;text-decoration:none">Instagram</a></sc-if>
+</div></div>
+</footer>
+<sc-if value="{{menuOpen}}">
+<div role="dialog" aria-label="Menu" style="position:fixed;inset:0;z-index:80;display:flex">
+<div class="drawer" style="background:#fff;height:100%;overflow:auto;box-sizing:border-box;display:flex;flex-direction:column">
+<div style="display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:10px 10px;border-bottom:1px solid #EAE2D5"><span></span><img src="/shop/img/brand/logo-dark.png" alt="BloomPrint" style="height:34px;width:auto;justify-self:center"><button type="button" onClick="{{ closeMenu }}" aria-label="Close menu" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;cursor:pointer;padding:0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<button type="button" onClick="{{ openSearch }}" style="display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-bottom:1px solid #EAE2D5;padding:0 20px;min-height:50px;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#777;cursor:pointer;text-align:left"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>Search</button>
+<sc-if value="{{menuMain}}">
+<div role="tablist" aria-label="Departments" class="tabs" style="border-bottom:1px solid #EAE2D5;padding:0 20px"><sc-for list="{{mTabs}}" as="mt"><button type="button" role="tab" aria-selected="{{mt.on}}" onClick="{{ mt.pick }}" style="{{mt.style}}">{{mt.label}}</button></sc-for></div>
+<div style="padding:4px 20px 0"><sc-for list="{{mRows}}" as="mr"><button type="button" onClick="{{ mr.go }}" style="width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:0;border-bottom:1px solid #EAE2D5;padding:0;min-height:52px;font:inherit;color:#16242E;cursor:pointer;text-align:left;font-size:11px;letter-spacing:.16em;text-transform:uppercase">{{mr.label}}<sc-if value="{{mr.arrow}}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></sc-if></button></sc-for></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:20px"><sc-for list="{{mTiles}}" as="mi"><button type="button" onClick="{{ mi.go }}" style="background:none;border:0;padding:0;cursor:pointer;text-align:left;font:inherit;color:#16242E"><span style="display:block;position:relative;aspect-ratio:4/5;background:#EFE8DC;overflow:hidden"><img src="{{mi.src}}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:{{mi.fit}};object-position:50% 20%;mix-blend-mode:{{mi.blend}}"></span><span style="display:block;font-size:12px;margin-top:8px">{{mi.label}}</span></button></sc-for></div>
+</sc-if>
+<sc-if value="{{menuSub}}">
+<button type="button" onClick="{{ menuBack }}" style="display:grid;grid-template-columns:24px 1fr 24px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid #EAE2D5;padding:0 20px;min-height:50px;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#16242E;cursor:pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg><span style="text-align:center">Shop all</span><span></span></button>
+<div style="padding:4px 20px 0"><sc-for list="{{mSubRows}}" as="mr"><button type="button" onClick="{{ mr.go }}" style="width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:0;border-bottom:1px solid #EAE2D5;padding:0;min-height:52px;font:inherit;color:#16242E;cursor:pointer;text-align:left;font-size:11px;letter-spacing:.16em;text-transform:uppercase">{{mr.label}}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button></sc-for></div>
+</sc-if>
+<div style="padding:12px 20px 0;border-top:1px solid #EAE2D5;margin-top:8px"><sc-for list="{{mLinks}}" as="ml"><button type="button" onClick="{{ ml.go }}" style="width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:0;border-bottom:1px solid #EAE2D5;padding:0;min-height:52px;font:inherit;color:#16242E;cursor:pointer;text-align:left;font-size:11px;letter-spacing:.16em;text-transform:uppercase">{{ml.label}}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button></sc-for></div>
+<div style="padding:24px 20px 8px"><label for="mcur" class="lbl">Select currency</label><div style="position:relative"><select id="mcur" value="{{currency}}" onChange="{{ onCurrency }}" style="width:100%;min-height:44px;border:1px solid #CFC6B6;background:#fff;font:inherit;font-size:12px;letter-spacing:.08em;padding:0 44px 0 12px;color:#16242E;appearance:none;-webkit-appearance:none;border-radius:0"><option value="USD">US / $</option><option value="CAD">Canada / CA$</option><option value="EUR">Euro / €</option><option value="GBP">UK / £</option><option value="AUD">Australia / A$</option><option value="JPY">Japan / ¥</option><option value="CHF">Switzerland / CHF</option><option value="XCD">Eastern Caribbean / EC$</option><option value="BBD">Barbados / Bds$</option><option value="W">Bloom Points / BP</option></select><span aria-hidden="true" style="position:absolute;right:16px;top:50%;transform:translateY(-50%);pointer-events:none;display:flex"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></span></div></div>
+<div style="padding:20px 20px 40px"><div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:10px">Join our list</div><sc-if value="{{joined}}"><p style="margin:0;font-size:14px">{{joinMsg}}</p></sc-if>
+<sc-if value="{{notJoined}}"><p style="margin:0 0 12px;font-size:13px;color:#34424B">New drops first, plus {{bonus}} Bloom Points when you join.</p><div style="display:flex"><label for="mje" style="position:absolute;left:-9999px">Email</label><input id="mje" type="email" autocomplete="email" placeholder="Email" style="flex:1;min-width:0;border:1px solid #16242E;border-right:0;padding:12px;font:inherit;font-size:14px;background:#fff;border-radius:0"><button type="button" onClick="{{ join }}" data-input="mje" style="background:#1F6F9B;color:#fff;border:0;padding:0 18px;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;min-height:44px;cursor:pointer">Submit</button></div></sc-if></div>
+</div>
+<button type="button" onClick="{{ closeMenu }}" aria-label="Close menu" class="scrim" style="flex:1;background:rgba(0,0,0,.4);border:0;cursor:pointer"></button>
+</div>
+</sc-if>
+<sc-if value="{{filterOpen}}">
+<div role="dialog" aria-label="Filter and sort" style="position:fixed;inset:0;z-index:85;display:flex;justify-content:flex-end">
+<button type="button" onClick="{{ closeFilter }}" aria-label="Close" style="position:absolute;inset:0;background:rgba(0,0,0,.4);border:0;cursor:pointer"></button>
+<div style="position:relative;width:min(440px,100%);height:100%;background:#fff;display:flex;flex-direction:column;box-sizing:border-box">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 10px 12px 20px;border-bottom:1px solid #EAE2D5"><span class="disp" style="font-size:18px">Filter &amp; Sort</span><button type="button" onClick="{{ closeFilter }}" aria-label="Close" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;cursor:pointer;padding:0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<div style="flex:1;overflow:auto;padding:20px">
+<div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:12px">Sort by</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"><sc-for list="{{fSorts}}" as="fs"><button type="button" onClick="{{ fs.pick }}" aria-pressed="{{fs.on}}" style="{{fs.style}}">{{fs.label}}</button></sc-for></div>
+<div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin:28px 0 12px">Category</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"><sc-for list="{{fCats}}" as="fc"><button type="button" onClick="{{ fc.pick }}" aria-pressed="{{fc.on}}" style="{{fc.style}}">{{fc.label}}</button></sc-for></div>
+<button type="button" onClick="{{ fToggleSold }}" aria-pressed="{{fHide}}" style="{{fSoldStyle}};width:100%;margin-top:28px">Hide sold out products</button>
+</div>
+<div style="padding:12px 20px 20px;border-top:1px solid #EAE2D5"><button type="button" onClick="{{ applyFilter }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;background:#1F6F9B;color:#fff;border:0;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;width:100%">Apply</button></div>
+</div></div>
+</sc-if>
+<sc-if value="{{searchOpen}}">
+<div style="position:fixed;inset:0;z-index:90;display:flex;flex-direction:column">
+<div role="dialog" aria-label="Search" style="background:#fff;padding:20px 16px 32px;max-height:88vh;overflow:auto;box-sizing:border-box">
+<div style="display:flex;align-items:center;gap:24px;max-width:1376px;margin:0 auto">
+<label for="sq" style="position:absolute;left:-9999px">Search products</label>
+<input id="sq" type="search" value="{{q}}" onChange="{{ onSearch }}" placeholder="Search BloomPrint" autofocus style="flex:1;min-width:0;border:0;border-bottom:1px solid #16242E;font:inherit;font-size:26px;padding:10px 0;background:none;color:#16242E;border-radius:0">
+<button type="button" class="nl" onClick="{{ closeSearch }}">Close</button>
+</div>
+<div style="max-width:1376px;margin:24px auto 0">
+<div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#5F6B73;margin-bottom:20px">{{searchLabel}}</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:32px 8px"><sc-for list="{{searchItems}}" as="r"><div class="pc" style="position:relative;min-width:0">
+<div style="position:relative;aspect-ratio:4/5;background:#EFE8DC;overflow:hidden">
+<button type="button" onClick="{{ r.open }}" aria-label="View {{r.name}}" style="position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:none;cursor:pointer;display:block">
+<img class="{{r.fcls}}" src="{{r.front}}" alt="{{r.name}}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:{{r.frontFit}};object-position:{{r.frontPos}};mix-blend-mode:{{r.frontBlend}}">
+<sc-if value="{{r.swap}}"><img class="pb" src="{{r.back}}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:{{r.backFit}};object-position:{{r.backPos}};mix-blend-mode:{{r.backBlend}};opacity:0;transition:opacity .3s"></sc-if>
+</button>
+<sc-if value="{{r.tag}}"><span style="position:absolute;left:8px;top:8px;background:#fff;color:#16242E;font-size:9px;letter-spacing:.14em;text-transform:uppercase;padding:4px 7px;pointer-events:none">{{r.tagLabel}}</span></sc-if>
+
+</div>
+<button type="button" onClick="{{ r.open }}" style="display:block;width:100%;background:none;border:0;padding:10px 2px 0;text-align:left;font:inherit;color:#16242E;cursor:pointer">
+<span style="display:block;font-size:13px;line-height:1.35">{{r.name}}</span>
+<span style="display:block;font-size:12px;color:#5F6B73;margin-top:4px">{{r.price}}</span>
+</button>
+</div></sc-for></div>
+</div>
+</div>
+<button type="button" onClick="{{ closeSearch }}" aria-label="Close search" style="flex:1;background:rgba(0,0,0,.4);border:0;cursor:pointer"></button>
+</div>
+</sc-if>
+<sc-if value="{{acctOpen}}">
+<div role="dialog" aria-label="Account" style="position:fixed;inset:0;z-index:88;display:flex;align-items:flex-end;justify-content:center">
+<button type="button" onClick="{{ closeAcct }}" aria-label="Close" style="position:absolute;inset:0;background:rgba(0,0,0,.4);border:0;cursor:pointer"></button>
+<div style="position:relative;width:min(520px,100%);max-height:88%;overflow:auto;background:#fff;padding:18px 16px 26px;box-sizing:border-box">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><span class="disp" style="font-size:18px">{{acctTitle}}</span><button type="button" onClick="{{ closeAcct }}" aria-label="Close" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;cursor:pointer;padding:0;margin-right:-8px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<button type="button" onClick="{{ openFavs }}" style="display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 14px;margin-bottom:16px;border:1px solid #E1D9CA;background:#fff;font:inherit;font-size:14px;color:#16242E;cursor:pointer;text-align:left"><span style="display:inline-flex;align-items:center;gap:10px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.3C12 20.3 2.6 14.6 2.6 8.7 2.6 5.9 4.8 3.8 7.5 3.8c1.9 0 3.5 1.1 4.5 2.8 1-1.7 2.6-2.8 4.5-2.8 2.7 0 4.9 2.1 4.9 4.9 0 5.9-9.4 11.6-9.4 11.6z"></path></svg>Your favorites</span><span style="color:#5F6B73">{{favCount}}</span></button>
+<sc-if value="{{signedOut}}">
+<sc-if value="{{codeNotSent}}">
+<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#34424B">Enter your email and we'll send you a 6-digit sign-in code. New here? This creates your account.</p>
+<div style="display:flex;border:1px solid #CFC6B6"><label for="ae" style="position:absolute;left:-9999px">Email</label><input id="ae" type="email" autocomplete="email" value="{{acctEmail}}" onChange="{{ onAcctEmail }}" placeholder="Email" style="flex:1;min-width:0;border:0;padding:14px;font:inherit;font-size:15px;border-radius:0"><button type="button" onClick="{{ requestCode }}" disabled="{{acctBusy}}" aria-label="Send code" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;cursor:pointer;padding:0;width:50px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button></div>
+<label style="display:flex;align-items:center;gap:10px;margin:14px 0 18px;font-size:13px;cursor:pointer"><input type="checkbox" checked="{{optIn}}" onChange="{{ toggleOpt }}" style="width:18px;height:18px;accent-color:#16242E">Email me with news and offers</label>
+</sc-if>
+<sc-if value="{{codeSent}}">
+<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#34424B">We sent a 6-digit code to <b style="font-weight:500">{{acctEmail}}</b>. It expires in 15 minutes.</p>
+<div style="display:flex;border:1px solid #CFC6B6"><label for="acd" style="position:absolute;left:-9999px">Sign-in code</label><input id="acd" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="{{acctCode}}" onChange="{{ onAcctCode }}" placeholder="6-digit code" style="flex:1;min-width:0;border:0;padding:14px;font:inherit;font-size:18px;letter-spacing:.2em;border-radius:0"><button type="button" onClick="{{ verifyCode }}" disabled="{{acctBusy}}" aria-label="Verify code" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;cursor:pointer;padding:0;width:50px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button></div>
+<button type="button" class="nl" onClick="{{ resetCode }}" style="margin:12px 0 16px;border-bottom:1px solid #16242E">Use a different email</button>
+</sc-if>
+<sc-if value="{{acctMsg}}"><p role="alert" style="margin:0 0 14px;font-size:13px;color:#a11">{{acctMsgText}}</p></sc-if>
+<div style="background:#F3EDE3;padding:14px;display:flex;gap:12px;align-items:center;font-size:13px;line-height:1.5"><img src="/shop/img/brand/b-icon.png" alt="" style="height:26px;width:auto;flex:0 0 auto"><span>Join to get <b style="font-weight:400;text-decoration:underline">{{bonus}} Bloom Points</b>, then earn {{earn}} BP for every $1.</span></div>
+</sc-if>
+<sc-if value="{{signedIn}}">
+<div style="font-size:13px;color:#5F6B73;margin-bottom:16px">{{acctWho}}</div>
+<div style="background:#0C2331;color:#fff;padding:22px 18px;display:flex;align-items:center;gap:16px"><img src="/shop/img/brand/b-icon-white.png" alt="" style="height:40px;width:auto"><div><div style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#ccc">Bloom Points balance</div><div class="disp" style="font-size:32px;line-height:1.1">{{pointsLabel}}</div><div style="font-size:12px;color:#ccc">Worth {{pointsWorth}} off</div></div></div>
+<div role="tablist" aria-label="Account" style="display:flex;gap:18px;border-bottom:1px solid #E1D9CA;margin-top:18px"><sc-for list="{{acctTabs}}" as="at"><button type="button" role="tab" aria-selected="{{at.on}}" onClick="{{ at.pick }}" style="{{at.style}}">{{at.label}}</button></sc-for></div>
+<sc-if value="{{atPoints}}"><ul style="margin:16px 0 0;padding:0;list-style:none;font-size:14px;line-height:1.6"><li style="padding:10px 0;border-bottom:1px solid #EAE2D5">Join: <b style="font-weight:400">{{bonus}} BP</b></li><li style="padding:10px 0;border-bottom:1px solid #EAE2D5">Every $1 spent: <b style="font-weight:400">{{earn}} BP</b></li><li style="padding:10px 0;border-bottom:1px solid #EAE2D5">Spend: <b style="font-weight:400">{{wRate}} BP = $1 off</b> at checkout</li><li style="padding:10px 0">Shop in BP: switch the currency to <b style="font-weight:400">Bloom Points / BP</b> to see prices in points.</li></ul></sc-if>
+<sc-if value="{{atOrders}}"><div style="margin-top:12px"><sc-if value="{{noOrders}}"><p style="font-size:14px;color:#5F6B73">No orders yet.</p></sc-if><sc-for list="{{orders}}" as="o"><button type="button" onClick="{{ o.open }}" style="display:flex;width:100%;justify-content:space-between;gap:12px;padding:12px 0;border:0;border-bottom:1px solid #EAE2D5;background:none;font:inherit;font-size:13px;color:#16242E;cursor:pointer;text-align:left"><span>{{o.code}} · {{o.status}}</span><span>{{o.total}}</span></button></sc-for></div></sc-if>
+<sc-if value="{{atProfile}}"><div style="margin-top:16px;font-size:14px;line-height:1.8"><div>Email: {{acctWho}}</div><div>News and offers: {{optLabel}}</div><button type="button" onClick="{{ signOut }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;background:transparent;color:#16242E;border:1px solid #16242E;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;margin-top:16px">Sign out</button></div></sc-if>
+</sc-if>
+</div></div>
+</sc-if>
+<sc-if value="{{popOpen}}">
+<div role="dialog" aria-label="Join Bloom Points" style="position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:16px">
+<button type="button" onClick="{{ closePop }}" aria-label="Close" style="position:absolute;inset:0;background:rgba(0,0,0,.5);border:0;cursor:pointer"></button>
+<div style="position:relative;width:min(400px,100%);background:#fff;overflow:hidden">
+<div style="position:relative;aspect-ratio:4/3;background:#222"><img src="/shop/img/photos/hero-kick.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%"><button type="button" onClick="{{ closePop }}" aria-label="Close" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;cursor:pointer;padding:0;position:absolute;top:4px;right:4px;color:#fff"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<div style="padding:22px 18px 22px">
+<sc-if value="{{popDone}}"><div class="disp" style="font-size:24px;margin-bottom:8px">You're on the list</div><p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#34424B">Your {{bonus}} BP are saved to your email. Sign in with that email to see and use them.</p><button type="button" onClick="{{ closePop }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;background:#1F6F9B;color:#fff;border:0;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;width:100%">Start shopping</button></sc-if>
+<sc-if value="{{popForm}}"><div class="disp" style="font-size:24px;margin-bottom:8px">+{{bonus}} Bloom Points</div><p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:#34424B">Earn bonus points when you sign up for our newsletter, and stay up to date on new drops and studio news.</p><label for="pe" style="position:absolute;left:-9999px">Email</label><input id="pe" type="email" autocomplete="email" placeholder="Email" style="display:block;width:100%;box-sizing:border-box;border:1px solid #16242E;padding:13px;font:inherit;font-size:14px;margin-bottom:10px;border-radius:0"><button type="button" onClick="{{ popJoin }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;background:#1F6F9B;color:#fff;border:0;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;width:100%">Continue</button></sc-if>
+</div></div></div>
+</sc-if>
+<sc-if value="{{bagOpen}}">
+<div style="position:fixed;inset:0;z-index:86;display:flex;justify-content:flex-end">
+<button type="button" onClick="{{ closeBag }}" aria-label="Close bag" style="position:absolute;inset:0;background:rgba(0,0,0,.4);border:0;cursor:pointer"></button>
+<aside role="dialog" aria-label="Bag" style="position:relative;width:min(440px,100%);height:100%;background:#fff;display:flex;flex-direction:column;box-sizing:border-box">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:22px 24px;border-bottom:1px solid #E1D9CA;font-size:12px;letter-spacing:.16em;text-transform:uppercase"><span>Bag ({{bagCount}})</span><button type="button" class="nl" onClick="{{ closeBag }}">Close</button></div>
+<div style="flex:1;overflow:auto;padding:4px 24px">
+<sc-if value="{{bagEmpty}}"><div style="padding:40px 0;text-align:center"><p style="font-size:16px;margin:0 0 20px">Your bag is empty.</p><button type="button" onClick="{{ shopAll }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;background:#1F6F9B;color:#fff;border:0;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer">Shop all</button></div></sc-if>
+<sc-for list="{{bagItems}}" as="b">
+<div style="display:flex;gap:16px;padding:18px 0;border-bottom:1px solid #EAE2D5">
+<div style="position:relative;width:92px;aspect-ratio:4/5;background:#EFE8DC;flex:0 0 auto;overflow:hidden"><img src="{{b.src}}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:{{b.fit}};object-position:{{b.pos}};mix-blend-mode:{{b.blend}}"></div>
+<div style="flex:1;min-width:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;line-height:1.6">
+<div style="display:flex;justify-content:space-between;gap:12px"><span>{{b.name}}</span><span>{{b.line}}</span></div>
+<div style="color:#5F6B73">Size {{b.size}}</div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px">
+<div style="display:inline-flex;align-items:center;border:1px solid #16242E"><button type="button" onClick="{{ b.dec }}" aria-label="Decrease quantity" style="width:36px;height:36px;background:none;border:0;font:inherit;font-size:16px;cursor:pointer">−</button><span style="min-width:28px;text-align:center">{{b.qty}}</span><button type="button" onClick="{{ b.inc }}" aria-label="Increase quantity" style="width:36px;height:36px;background:none;border:0;font:inherit;font-size:16px;cursor:pointer">+</button></div>
+<button type="button" class="nl" onClick="{{ b.remove }}" style="font-size:11px;border-bottom:1px solid #16242E">Remove</button>
+</div></div></div>
+</sc-for>
+</div>
+<sc-if value="{{bagFull}}">
+<div style="padding:18px 20px 20px;border-top:1px solid #E1D9CA">
+<div style="display:flex;justify-content:space-between;font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 4px"><span>Subtotal</span><span>{{subtotal}}</span></div>
+<sc-if value="{{hasCurNote}}"><div style="font-size:12px;color:#5F6B73;margin-bottom:6px">{{curNote}}</div></sc-if><div style="font-size:12px;color:#5F6B73;margin-bottom:16px">Shipping, taxes and points are applied at checkout.</div>
+<button type="button" onClick="{{ goCheckout }}" style="width:100%;background:#1F6F9B;color:#fff;border:0;padding:17px;font:inherit;font-size:12px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer">Checkout</button>
+</div>
+</sc-if>
+</aside>
+</div>
+</sc-if>
+<sc-if value="{{toast}}"><div role="status" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;background:#16242E;color:#fff;padding:12px 18px;font-size:13px;max-width:90%">{{toastText}}</div></sc-if>
+</div>
+</template>
+<script type="module" src="/shop/js/main.js"></script>
+</body>
+</html>

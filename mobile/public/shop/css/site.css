@@ -1,0 +1,62 @@
+body{margin:0;font-family:'Hanken Grotesk',Helvetica,Arial,sans-serif;font-weight:400;color:#16242E;background:#F7F2EA;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font-family:inherit}
+.disp{font-family:'Hanken Grotesk',Helvetica,Arial,sans-serif;font-weight:800;letter-spacing:-.02em}
+.nl{background:none;border:0;padding:6px 0;margin:0;font:inherit;color:inherit;cursor:pointer;text-transform:uppercase;letter-spacing:.16em;font-size:11px}
+.nl:hover,.fl:hover{opacity:.55}
+.fl{background:none;border:0;padding:0;margin:0;font:inherit;font-size:14px;color:#16242E;cursor:pointer;text-align:left}
+.dnav{display:flex}
+.dnav button{white-space:nowrap}
+.ann-s{display:none}
+.px{padding-left:32px;padding-right:32px}
+.subbar{padding:0 12px 0 32px}
+.hero{height:820px}.panel{height:720px}
+.rail{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,calc((100% - 24px)/4));gap:8px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scroll-snap-type:x proximity;padding-bottom:6px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:36px 8px}
+.lookgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tabs{display:flex;gap:22px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.tabs::-webkit-scrollbar,.rail::-webkit-scrollbar,.thumbs::-webkit-scrollbar{display:none}
+.pdp{display:flex;flex-wrap:wrap;gap:32px 56px;align-items:flex-start;padding:0 32px}
+.pdpimg{flex:999 1 560px;min-width:0}
+.pdpinfo{flex:1 1 340px;max-width:460px;min-width:0;position:sticky;top:84px}
+.drawer{width:min(440px,100%)}
+.pc:hover .pb{opacity:1 !important}
+.pf{transition:opacity .3s}.pc:hover .pf{opacity:0}
+.qa{opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;pointer-events:none}
+.pc:hover .qa,.pc:focus-within .qa{opacity:1;transform:none;pointer-events:auto}
+.qs{min-width:40px;min-height:36px;padding:0 8px;background:#fff;border:1px solid #D9D2C7;font:inherit;font-size:11px;color:#16242E;cursor:pointer}
+.qs:hover{border-color:#16242E;background:#16242E;color:#fff}
+.fld{display:block;width:100%;box-sizing:border-box;border:1px solid #CFC6B6;padding:13px 12px;font:inherit;font-size:15px;background:#fff;color:#16242E;border-radius:0}
+.fld:focus{outline:2px solid #16242E;outline-offset:-1px}
+.lbl{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#5F6B73;margin:0 0 6px}
+.cohalf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 10px}
+.cofull{grid-column:1/-1}
+section[id]{scroll-margin-top:72px}
+@media (hover:none),(pointer:coarse),(max-width:899px){.qa{display:none !important}.pc:hover .pf,.pc:focus-within .pf{opacity:1}.pc:hover .pb,.pc:focus-within .pb{opacity:0 !important}}
+@media (max-width:899px){.dnav{display:none}.lookgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:699px){
+.ann-l{display:none}.ann-s{display:inline}
+.hsearch{display:none !important}
+.hlogo{height:30px !important}
+.px{padding-left:12px;padding-right:12px}
+.subbar{padding:0 4px 0 12px}
+.hero{height:640px}.panel{height:600px}
+.rail{grid-auto-columns:calc((100% - 8px)/2.15)}
+.pgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 6px}
+.lookgrid{gap:6px}
+.pdp{padding:0}
+.pdpinfo{position:static;padding:18px 12px 0;max-width:none}
+.thumbs{display:none !important}
+.drawer{width:100%}.scrim{display:none}
+.cohalf{grid-template-columns:minmax(0,1fr)}
+}
+/* Desktop: two tall photos side by side (Kith-style) instead of one tall photo stretched wide. Phones show one. */
+.dual2{display:none}
+@media (min-width:900px){.dual1{width:50% !important}.dual2{display:block;left:50% !important;width:50% !important}}
+/* Favorites heart in the header is for desktop; on phones favorites are in the account panel. */
+@media (max-width:699px){.hfav{display:none !important}}
+/* Thin black product hearts (like LV). */
+button[aria-label^="Save "] svg{filter:drop-shadow(0 0 1.5px rgba(255,255,255,.95)) drop-shadow(0 0 .5px #fff)}
+/* No blue browser ring when a button is tapped or clicked; keyboard users still get a black outline. */
+button{-webkit-tap-highlight-color:transparent}
+button:focus:not(:focus-visible){outline:none}
+button:focus-visible{outline:2px solid #16242E;outline-offset:2px}

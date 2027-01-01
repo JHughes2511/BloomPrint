@@ -1,0 +1,14 @@
+# Email Worker for Zelle auto-matching. Deploy with: npx wrangler deploy (from this folder)
+name = "bloomprint-zelle"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# The site the shop lives on (the worker posts to /shop/api/zelle/ingest there).
+SHOP_URL = "https://bloomprint.org"
+# Bank domains whose signed alerts are trusted.
+ALLOWED_DOMAINS = "chase.com"
+# Optional: also forward each alert on to this verified address.
+# FORWARD_TO = "you@example.com"
+
+# Secret (same value as the Pages project): npx wrangler secret put ZELLE_INGEST_SECRET

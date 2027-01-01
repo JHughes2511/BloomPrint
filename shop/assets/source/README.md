@@ -1,9 +1,9 @@
 # Shop source assets
 
-Received from the owner for the bloomprint.org/shop build. Names describe
-what each image shows; which front goes with which back is still to be
-confirmed.
+The original files the owner sent for bloomprint.org/shop. The site uses processed copies in
+`mobile/public/shop/img/` (cropped, resized); keep these originals for re-exports.
 
 - `mockups/`: shirt mockups (front or back, by colour).
-- `logos/`: the BloomPrint wordmark and icon to use on the shop.
+- `logos/`: the BloomPrint wordmark and icon.
 - `art/`: the print artwork on its own.
+- `photos/`: court photos used on the home page, menu and community page.
