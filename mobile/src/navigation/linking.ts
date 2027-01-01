@@ -55,6 +55,8 @@ export const linking: LinkingOptions<any> = {
       // who is signed in.
       Questionnaire: 'questionnaire',
       QuestionnaireResults: 'questionnaire/results',
+      // Public too, in all three navigators like the questionnaire.
+      Shop: 'shop',
       // Opened from an email by someone who cannot sign in, so it lives with
       // the signed-out routes. Registered in all three navigators for the same
       // reason as Join: whoever clicks it may already have a session.
@@ -71,6 +73,7 @@ export const linking: LinkingOptions<any> = {
           Join: '/join/:code',
           Questionnaire: '/questionnaire',
           QuestionnaireResults: '/questionnaire/results',
+          Shop: '/shop',
           CoachNotifications: 'notifications',
           CoachTrainingDetail: { path: 'training/:trainingId', ...id },
           StaffInbox: 'staff',
@@ -129,6 +132,7 @@ export const linking: LinkingOptions<any> = {
           Join: '/join/:code',
           Questionnaire: '/questionnaire',
           QuestionnaireResults: '/questionnaire/results',
+          Shop: '/shop',
           PlayerReportDetail: { path: 'report/:reportId', ...id },
           PlayerTeamReportDetail: { path: 'team-report/:reportId', ...id },
         },

@@ -3318,5 +3318,9 @@
     "nothing": "Nothing to tap right now.",
     "done": "Done",
     "doneSkip": "Done (skip {{count}})"
+  },
+  "shop": {
+    "title": "Shop",
+    "soon": "Coming soon."
   }
 }
