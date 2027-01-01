@@ -1,7 +1,4 @@
-# The shop (bloomprint.org/shop) is its own small site in public/shop: the storefront is
-# shop/index.html and the admin is shop/admin/index.html. Its pages use clean addresses
-# (/shop/tees, /shop/product/...), so every /shop address that isn't a real file opens the
-# storefront, which reads the address itself. These lines must stay above the app's line.
-/shop/admin/*  /shop/admin/index.html  200
-/shop/*        /shop/index.html        200
+# The shop (bloomprint.org/shop) is not handled here: its page addresses (/shop/tees,
+# /shop/product/...) are served by a small function (shop/pages.js), because a rule here
+# either gets ignored or also answers the shop's pictures with its page. See _routes.json.
 /*    /index.html   200

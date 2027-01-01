@@ -16,8 +16,8 @@ mobile/public/shop/        the shop's pages (copied into the site build as /shop
   data/                    starting catalog, used only if the database isn't connected
 mobile/functions/shop/     tiny files that point Cloudflare at the backend (see "Functions" below)
 functions/shop/            the same tiny files, for a Pages project built from the repo root
-mobile/public/_redirects   /shop/* opens the shop; must stay above the app's /* line
-mobile/public/_routes.json only /shop/api/* and /shop/media/* run as Functions
+shop/pages.js              serves the shop page for /shop page addresses (refresh and shared links)
+mobile/public/_routes.json /shop/* runs through Functions, except img, js, css, data and admin
 shop/api.js                the backend: all /shop/api requests
 shop/media.js              serves photos uploaded in the admin
 shop/lib/                  pricing, Zelle alert reader, database helpers, email, Shippo
@@ -43,7 +43,7 @@ All of this is in the Cloudflare dashboard, on the Pages project that serves blo
 - If it is empty (the repo root), Cloudflare uses `functions/`.
 
 Both are in the repo, so nothing needs changing. After the next deploy, the project's
-**Functions** tab should list `/shop/api/*`.
+**Functions** tab should list `/shop/api/*` and `/shop/*`.
 
 ### 2. Create the database
 

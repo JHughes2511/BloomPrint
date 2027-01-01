@@ -1,6 +1,5 @@
 {
   "version": 1,
-  "description": "Only the shop's backend runs as a Pages Function; every other address is served straight from the built files.",
-  "include": ["/shop/api/*", "/shop/media/*"],
-  "exclude": []
+  "include": ["/shop/*"],
+  "exclude": ["/shop/img/*", "/shop/js/*", "/shop/css/*", "/shop/data/*", "/shop/admin/*"]
 }
