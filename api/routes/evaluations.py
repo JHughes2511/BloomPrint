@@ -132,6 +132,13 @@ def _run_eval_video_job(job_id: int, *, player_id: int, coach_id: int, output_ty
                     evs, player_name, focus_player["no"], several_films=len(local_paths) > 1)}
                if focus_player else {}),
             **identity_args,
+            # Player film read clip by clip: the coach taps the player once and
+            # the app follows them (video_vision/tracking.py).
+            # What it learned from earlier taps: pictures of the player, so it
+            # asks less each time, and this film's taps are kept for the next.
+            **({"_ask_tap": player_look_taps(job_id, coach_id, player_name),
+                "_player_refs": _player_refs(coach_id, player_id),
+                "_on_player_refs": _keep_refs(coach_id, player_id)} if focus_player else {}),
         }))
         report_text = result[0].text
         from video_vision.server import EVENTS_PREFIX
@@ -1341,6 +1348,88 @@ def _strip_md(s: str) -> str:
     s = re.sub(r"^\s*#{1,6}\s*", "", s)    # leading heading hashes
     s = s.replace("##", "")                 # any stray hashes
     return s
+
+
+def _player_refs(coach_id: int, player_id: int | None) -> list[bytes]:
+    from .. import player_look
+    try:
+        return player_look.ref_pictures(coach_id, player_id)
+    except Exception:
+        return []
+
+
+def _keep_refs(coach_id: int, player_id: int | None):
+    from .. import player_look
+    return player_look.keep_refs(coach_id, player_id)
+
+
+def player_look_taps(job_id: int, coach_id: int, player_name: str):
+    from .. import player_look
+    return player_look.tap_asker(job_id, coach_id, player_name or "the player")
+
+
+# ── Player film: the frames the coach taps the player in ─────────────────────
+
+def _thumb_data(ref: str | None) -> str | None:
+    if not ref:
+        return None
+    try:
+        from ..storage import ensure_local
+        import base64 as _b64
+        with open(ensure_local(ref), "rb") as f:
+            return "data:image/jpeg;base64," + _b64.b64encode(f.read()).decode()
+    except Exception:
+        return None
+
+
+def _tap_row(r: models.FilmPlayerTap) -> dict:
+    return {"id": r.id, "round": r.round, "clip": r.clip, "t": r.t, "boxes": r.boxes or [],
+            "answer": r.answer, "image": _thumb_data(r.thumb_ref)}
+
+
+@router.get("/jobs/{job_id}/taps")
+def job_taps(job_id: int, db: Session = Depends(get_db),
+             coach: models.Coach = Depends(get_current_coach)):
+    """The frames of the round the job is waiting on (empty once it is not)."""
+    job = db.get(models.GenerationJob, job_id)
+    if not job or job.coach_id != coach.id:
+        raise HTTPException(status_code=404, detail="Job not found")
+    m = re.match(r"job:tapPlayer:(\d+)", job.progress or "")
+    if not m or job.status != "processing":
+        return []
+    rows = (db.query(models.FilmPlayerTap).filter_by(job_id=job_id, round=int(m.group(1)))
+            .order_by(models.FilmPlayerTap.idx).all())
+    return [_tap_row(r) for r in rows]
+
+
+class TapIn(BaseModel):
+    box: int | None = None     # 1-based; None: not in this frame
+
+
+@router.post("/taps/{tap_id}")
+def answer_tap(tap_id: int, body: TapIn, db: Session = Depends(get_db),
+               coach: models.Coach = Depends(get_current_coach)):
+    r = db.get(models.FilmPlayerTap, tap_id)
+    if not r or r.coach_id != coach.id:
+        raise HTTPException(status_code=404, detail="Frame not found")
+    n = len(r.boxes or [])
+    if body.box is not None and not (1 <= body.box <= n):
+        raise HTTPException(status_code=400, detail="No such box")
+    r.answer = body.box or 0
+    db.commit()
+    return _tap_row(r)
+
+
+@router.post("/jobs/{job_id}/taps/done")
+def finish_taps(job_id: int, db: Session = Depends(get_db),
+                coach: models.Coach = Depends(get_current_coach)):
+    """Done tapping: the rest count as not found, and the analysis carries on."""
+    job = db.get(models.GenerationJob, job_id)
+    if not job or job.coach_id != coach.id:
+        raise HTTPException(status_code=404, detail="Job not found")
+    (db.query(models.FilmPlayerTap).filter_by(job_id=job_id, answer=None).update({"answer": 0}))
+    db.commit()
+    return {"ok": True}
 
 
 # ── Highlight tapes: the clips the analysis was unsure of ────────────────────

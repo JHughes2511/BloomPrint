@@ -6,7 +6,7 @@ this file: it is overwritten, and the point of it is that the email and
 the in-app notification cannot come to say different things.
 """
 
-SOURCE_DIGEST = "7ed4c112eb53df4134391aefcbbb61aa7c7f278d10f9800da67b53f470f00e11"
+SOURCE_DIGEST = "afac19aec545c2e28d0f2c4856e07a4103a463256cbaf3883dba9d3d836a5bad"
 
 # key -> language -> (title, body). Placeholders are the app's own
 # {{name}} form, interpolated by api/emails.py.
@@ -901,6 +901,9 @@ NOTIF_COPY: dict[str, dict[str, tuple[str, str]]] = {
         'ko': ('{{coach}} 님이 업데이트된 리포트를 공유했습니다', '{{coach}} 님이 업데이트된 {{type}}을(를) 회원님과 공유했습니다.'),
         'zh': ('{{coach}} 分享了更新后的报告', '{{coach}} 与你分享了其更新后的{{type}}。'),
         'tl': ('Ibinahagi ni {{coach}} ang na-update na ulat', 'Ibinahagi ni {{coach}} sa iyo ang kanyang na-update na {{type}}.'),
+    },
+    'tapPlayer': {
+        'en': ('Tap {{name}}', 'Tap {{name}} in the film so BloomPrint can follow them.'),
     },
     'teamInvite': {
         'en': ('Team invite', '{{coach}} invited you to join {{team}}.'),

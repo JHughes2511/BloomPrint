@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import io
 import os
+import logging
 import time
 import uuid
 from collections import Counter
@@ -23,6 +24,7 @@ from sqlalchemy.orm import Session
 
 from . import models
 
+log = logging.getLogger(__name__)
 CLIP_WAIT_SECONDS = int(os.environ.get("BLOOMPRINT_CLIP_WAIT", "180"))
 MAX_REFS = 6
 MAX_TRAITS = 10
@@ -174,6 +176,111 @@ def clip_checker(job_id: int, coach_id: int, player_id: int):
                 job.progress = "job:identified"
                 db.commit()
             return clips
+        finally:
+            db.close()
+    return run
+
+
+# ── Player film: the coach taps the player once ─────────────────────────────
+
+def ref_pictures(coach_id: int, player_id: int | None) -> list[bytes]:
+    """The pictures of the player kept from earlier films, newest last."""
+    if not player_id:
+        return []
+    from .database import SessionLocal
+    db = SessionLocal()
+    try:
+        row = db.query(models.PlayerLook).filter_by(player_id=player_id, coach_id=coach_id).first()
+        return [b for b in (_read(r) for r in (row.refs or [])) if b] if row else []
+    finally:
+        db.close()
+
+
+def keep_refs(coach_id: int, player_id: int | None):
+    """The `_on_player_refs` hook: the coach's taps, kept as pictures of the
+    player, so the next film asks less (or not at all)."""
+    def run(crops: list[bytes]) -> None:
+        if not player_id or not crops:
+            return
+        from .database import SessionLocal
+        db = SessionLocal()
+        try:
+            player = db.get(models.Player, player_id)
+            if player is None:
+                return
+            look = look_for(db, coach_id, player)
+            refs = list(look.refs or [])
+            for c in crops:
+                ref = _save(c, f"looks/{player_id}/{uuid.uuid4().hex}.jpg")
+                if ref:
+                    refs.append(ref)
+            look.refs = refs[-MAX_REFS:]
+            look.confirmed = (look.confirmed or 0) + len(crops)
+            db.commit()
+        except Exception:
+            db.rollback()
+            log.exception("keep tap refs")
+        finally:
+            db.close()
+    return run
+
+
+TAP_WAIT_SECONDS = int(os.environ.get("BLOOMPRINT_TAP_WAIT", "600"))
+TAP_WAIT_SECOND_ROUND = int(os.environ.get("BLOOMPRINT_TAP_WAIT_2", "240"))
+
+
+def tap_asker(job_id: int, coach_id: int, player_name: str):
+    """The `_ask_tap` hook for one eval job: show the coach frames with
+    everyone boxed, wait for their taps, and hand them back.
+
+    The job says job:tapPlayer:<round> while it waits, which opens the sheet
+    on the page that started it. A notification goes out too, so a coach who
+    has left the page can open the sheet from there. Unanswered frames, or
+    time up, and the analysis carries on without them.
+    """
+    from .database import SessionLocal
+
+    def run(round_no: int, reqs: list[dict]) -> dict[int, int | None]:
+        db = SessionLocal()
+        try:
+            for i, r in enumerate(reqs):
+                thumb = _save(r["image"], f"taps/{job_id}/{round_no}-{i}.jpg") if r.get("image") else None
+                db.add(models.FilmPlayerTap(job_id=job_id, coach_id=coach_id, round=round_no, idx=i,
+                                            clip=r.get("clip"), t=r.get("t"), boxes=r.get("boxes"),
+                                            thumb_ref=thumb))
+            job = db.get(models.GenerationJob, job_id)
+            if job:
+                job.progress = f"job:tapPlayer:{round_no}"
+            try:
+                from .routes.staff_sharing import _coach_notify
+                _coach_notify(
+                    db, coach_id,
+                    title=f"Tap {player_name}",
+                    body=f"Tap {player_name} in the film so BloomPrint can follow them.",
+                    ref_id=job_id, ntype="tap_player", key="notifs.tapPlayer",
+                    params={"name": player_name})
+            except Exception:
+                log.exception("tap notification")
+            db.commit()
+            deadline = time.time() + (TAP_WAIT_SECONDS if round_no == 1 else TAP_WAIT_SECOND_ROUND)
+            got: dict[int, int | None] = {}
+            while True:
+                db.expire_all()
+                rows = db.query(models.FilmPlayerTap).filter_by(job_id=job_id, round=round_no).all()
+                got = {r.idx: r.answer for r in rows if r.answer is not None}
+                done = all(r.answer is not None for r in rows)
+                if done or time.time() >= deadline:
+                    break
+                time.sleep(2)
+            job = db.get(models.GenerationJob, job_id)
+            if job:
+                job.progress = "job:tracking"
+            # Asked and done with: the notification no longer opens anything.
+            (db.query(models.CoachNotification)
+             .filter_by(coach_id=coach_id, type="tap_player", ref_id=job_id, read=False)
+             .update({"read": True}))
+            db.commit()
+            return {i: (k or None) for i, k in got.items()}
         finally:
             db.close()
     return run

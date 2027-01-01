@@ -560,26 +560,32 @@ def _extract_frames_adaptive(video_path: str, budget_cap: int | None = None,
     return _frames_at(video_path, stamps)
 
 
-def _frames_at(video_path: str, stamps: list[float]) -> list[tuple[float, bytes]]:
+def _frames_at(video_path: str, stamps: list[float], draw=None) -> list[tuple[float, bytes]]:
+    """Frames at these times. `draw(frame, t) -> frame` marks them first (the
+    tracked player)."""
     cap = cv2.VideoCapture(video_path)
     out: list[tuple[float, bytes]] = []
     for ts in stamps:
         cap.set(cv2.CAP_PROP_POS_MSEC, ts * 1000)
         ret, frame = cap.read()
         if ret:
+            if draw is not None:
+                try:
+                    frame = draw(frame, ts)
+                except Exception:
+                    pass
             out.append((ts, _encode_frame(frame)))
     cap.release()
     return out
 
 
-def _clip_frames(video_path: str, budget_cap: int | None = None, on_progress=None,
-                 profile=None, on_profile=None):
-    """Short player film read clip by clip (see clip_plan): (frames, clips), or
-    None when the film is too long for it or could not be scanned, in which case
-    it is sampled as game film. The pre-scan is kept either way through
-    `on_profile`, so falling back does not scan the film twice."""
+def _clip_scan(video_path: str, on_progress=None, profile=None, on_profile=None, on_frame=None):
+    """Short player film, read by clip (see clip_plan): (profile, clips), or
+    None when the film is too long for it or could not be scanned, in which
+    case it is sampled as game film. `on_frame` sees every frame of the read
+    (the tracker); with it, a kept profile is not enough and the film is read."""
     from . import clip_plan
-    if profile and profile.get("scores") and "cuts" in profile:
+    if profile and profile.get("scores") and "cuts" in profile and not on_frame:
         prof = profile
     else:
         # Too long to be read by clip: leave the film to the game sampler,
@@ -590,7 +596,7 @@ def _clip_frames(video_path: str, budget_cap: int | None = None, on_progress=Non
         cap.release()
         if fps <= 0 or frames_n / fps > clip_plan.MAX_SECONDS:
             return None
-        prof = clip_plan.scan(video_path, on_progress=on_progress)
+        prof = clip_plan.scan(video_path, on_progress=on_progress, on_frame=on_frame)
         if on_profile and prof.get("duration", 0) > 0 and prof.get("scores"):
             try:
                 on_profile(prof)
@@ -600,11 +606,23 @@ def _clip_frames(video_path: str, budget_cap: int | None = None, on_progress=Non
     if duration <= 0 or not prof.get("scores") or duration > clip_plan.MAX_SECONDS:
         return None
     clips = clip_plan.bounds(prof)
-    if not clips:
-        return None
+    return (prof, clips) if clips else None
+
+
+def _clip_extract(video_path: str, clips, budget_cap: int | None = None, draw=None):
+    from . import clip_plan
     budget = min(clip_plan.BUDGET, budget_cap or clip_plan.BUDGET)
-    frames = _frames_at(video_path, clip_plan.stamps_for(clips, budget))
-    return (frames, clips) if frames else None
+    return _frames_at(video_path, clip_plan.stamps_for(clips, budget), draw=draw)
+
+
+def _clip_frames(video_path: str, budget_cap: int | None = None, on_progress=None,
+                 profile=None, on_profile=None):
+    """(frames, clips) for short player film read by clip, or None."""
+    got = _clip_scan(video_path, on_progress, profile, on_profile)
+    if not got:
+        return None
+    frames = _clip_extract(video_path, got[1], budget_cap)
+    return (frames, got[1]) if frames else None
 
 
 # How much film audio is worth transcribing before we skip it even when speech
@@ -1161,6 +1179,13 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
     # None where the film is long enough to be game film.
     by_clip = bool(args.get("clip_segments"))
     film_clips: list[list | None] = []
+    # The player followed through each clip and marked on every frame
+    # (tracking.py): player film with the coach's colour and number.
+    from . import tracking as _tk
+    trackers: dict[int, Any] = {}
+    use_tracking = by_clip and bool(args.get("focus_player")) and _tk.available()
+    track_note: dict = {}
+    tracked_clips: set = set()
     for i, p in enumerate(video_paths):
         # A long film spends minutes here before the first segment. Reporting
         # the scan's own percentage is what tells the coach it is working, and
@@ -1185,10 +1210,15 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
             profiles[i] = kept_profile
         clipped = None
         if by_clip:
-            clipped = _clip_frames(p, budget_cap=per_cap, on_progress=_scan_progress,
-                                   profile=kept_profile, on_profile=_save_profile)
+            tr = _tk.Tracker(args["focus_player"]) if use_tracking else None
+            clipped = _clip_scan(p, on_progress=_scan_progress, profile=kept_profile,
+                                 on_profile=_save_profile, on_frame=tr.on_frame if tr else None)
+            if clipped and tr is not None:
+                trackers[i] = tr
         if clipped:
-            got, clips_here = clipped
+            # Pulled once the player has been found in every film (below), so
+            # the frames can carry the marker.
+            got, clips_here = [], clipped[1]
         else:
             got, clips_here = _extract_frames_adaptive(
                 p, budget_cap=per_cap, on_progress=_scan_progress,
@@ -1197,6 +1227,31 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
         film_frames.append(got)
         film_clips.append(clips_here)
         frames += got
+
+    if trackers:
+        if progress:
+            try:
+                progress(0, 1, "job:tracking")
+            except Exception:
+                pass
+        offsets_n = [sum(len(film_clips[k] or []) for k in range(f)) for f in range(len(video_paths))]
+
+        def _ask_model(content):
+            r = _client().messages.create(model=OPUS, max_tokens=1500,
+                                          messages=[{"role": "user", "content": content}])
+            return text_of(r)
+        try:
+            track_note = _tk.run(trackers, video_paths, film_clips, _ask_model, args.get("_ask_tap"),
+                                 clip_numbers=lambda f, ci: offsets_n[f] + ci + 1,
+                                 known_refs=args.get("_player_refs"), on_refs=args.get("_on_player_refs"))
+        except Exception:
+            track_note = {}
+        tracked_clips = {offsets_n[f] + ci + 1 for f, tr in trackers.items() for ci in tr.anchored}
+    for i, p in enumerate(video_paths):
+        if film_clips[i] and not film_frames[i]:
+            tr = trackers.get(i)
+            film_frames[i] = _clip_extract(p, film_clips[i], per_cap, draw=tr.draw if tr else None)
+    frames = [f for ff in film_frames for f in ff]
 
     # ── A highlight tape: who is the player in each clip ──
     # Asked for by a player report (`identify`: what is known about the player).
@@ -1370,7 +1425,8 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
                 content.append({"type": "text", "text":
                                 f"SHOT {n}: the player in {who or 'the uniform named'}, logged at "
                                 f"({_fmt_ts(e['t'])})"})
-                for ts, fr in _frames_at(video_paths[f], stamps):
+                for ts, fr in _frames_at(video_paths[f], stamps,
+                                         draw=trackers[f].draw if f in trackers else None):
                     content.append({"type": "text", "text": f"[{_fmt_ts(ts + offs[f])}]"})
                     content.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
                                                                 "data": _frame_to_base64(fr)}})
@@ -1437,14 +1493,14 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
                 r = _client().messages.create(
                     model=OPUS, max_tokens=4000,
                     messages=[{"role": "user", "content":
-                               [{"type": "text", "text": _events_only_prompt(uniforms, colour_words, focus, follow) + one_note}]
+                               [{"type": "text", "text": _events_only_prompt(uniforms, colour_words, focus, follow, marked=bool(trackers)) + one_note}]
                                + _frames_content(frames, one_marks)}])
                 player_events = _split_events(text_of(r))[1]
                 if follow and one_note:
                     from .scoring_note import found_in as _found
                     player_events = _tag_clips(player_events, seg_plan[0])
-                    found_clips = _found(player_events)
-                    player_events = _pe_settle(player_events)
+                    found_clips = _found(player_events) | tracked_clips
+                    player_events = _pe_settle(player_events, tracked_clips)
             except Exception:
                 player_events = []
                 found_clips = None      # not looked for, so nothing to say about it
@@ -1497,7 +1553,7 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
                 + (_clip_note(plan[i - 1], total_clips) + " " if seg_plan else "") +
                 "Cite specific moments by their film timestamp [MM:SS] (e.g. (12:34)), never frame numbers or raw seconds. "
                 "Be concise and specific — these notes will be synthesized into one full report. Do NOT grade yet."
-                + (_events_directive(uniforms, colour_words, focus, follow) if want_events else "")
+                + (_events_directive(uniforms, colour_words, focus, follow, marked=bool(trackers)) if want_events else "")
             )
             seg_content = [{"type": "text", "text": seg_prompt}] + _frames_content(ch, plan[i - 1]["marks"])
             note = None
@@ -1584,8 +1640,8 @@ async def _handle_analyze_basketball_video(args: dict[str, Any]) -> list[types.T
             seg_notes = cleaned
         if follow:
             from .scoring_note import found_in as _found
-            found_clips = _found(player_events)
-            player_events = _pe_settle(player_events)
+            found_clips = _found(player_events) | tracked_clips
+            player_events = _pe_settle(player_events, tracked_clips)
         if identity_mode:
             from .identify import keep_events as _keep
             player_events = _keep(player_events, id_clips)

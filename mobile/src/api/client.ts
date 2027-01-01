@@ -468,6 +468,9 @@ export const evalsAPI = {
   clipChecks: (jobId: number) => api.get(`/evaluations/jobs/${jobId}/clip-checks`).then(r => r.data),
   answerClip: (checkId: number, answer: 'yes' | 'no') => api.post(`/evaluations/clip-checks/${checkId}`, { answer }).then(r => r.data),
   clipChecksDone: (jobId: number) => api.post(`/evaluations/jobs/${jobId}/clip-checks/done`).then(r => r.data),
+  taps: (jobId: number) => api.get(`/evaluations/jobs/${jobId}/taps`).then(r => r.data),
+  answerTap: (tapId: number, box: number | null) => api.post(`/evaluations/taps/${tapId}`, { box }).then(r => r.data),
+  tapsDone: (jobId: number) => api.post(`/evaluations/jobs/${jobId}/taps/done`).then(r => r.data),
   detectColours: (token: string) => {
     const form = new FormData();
     form.append('video_token', token);

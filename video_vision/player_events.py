@@ -60,7 +60,7 @@ MARKER = "PLAYER EVENTS:"
 SEEN = "seen"
 
 
-def follow_rule(focus: dict) -> str:
+def follow_rule(focus: dict, marked: bool = False) -> str:
     """Clip film, one player: the number has to be read once per clip, not in
     every frame. See settle_followed for how that is held to."""
     who = f"{focus['uni']} #{focus['no']}"
@@ -75,10 +75,16 @@ def follow_rule(focus: dict) -> str:
         "Never follow across a clip label: in a new clip, read the number again before logging "
         f"anything. If you lose track of {who} in a crowd, stop logging until you read the number again. "
         "If you never read the number in a clip, log nothing from it."
+        + (f" THE MARKER: in many frames {who} has been found and followed for you, and is marked "
+           f"with an amber ring at their feet and a \"#{focus['no']}\" label over their head. The "
+           "marked player IS them, whether or not the number shows: log the marked player's actions "
+           'with "id": "marked", and nobody else\'s. Where a frame has no marker, they were not '
+           "followed there: log them only where you read the number. The marker is not part of the "
+           "film; never mention it." if marked else "")
     )
 
 
-def settle_followed(events: list[dict]) -> list[dict]:
+def settle_followed(events: list[dict], known=()) -> list[dict]:
     """Keep an action only where the player's number was read in the same clip.
 
     Each event carries "_clip", the clip it is in (set by the caller, which
@@ -90,21 +96,23 @@ def settle_followed(events: list[dict]) -> list[dict]:
     """
     marked = any(e.get("ev") == SEEN or e.get("id") for e in events)
     if not marked:
-        return [{k: v for k, v in e.items() if k != "_clip"} for e in events]
+        return [{k: v for k, v in e.items() if k != "_clip"} for e in events if e.get("ev") != SEEN]
     read = {(e.get("_clip"), e.get("no")) for e in events
-            if e.get("_clip") is not None and (e.get("ev") == SEEN or e.get("id") == "read")}
+            if e.get("_clip") is not None and (e.get("ev") == SEEN or e.get("id") in ("read", "marked"))}
+    known = set(known or ())
     out = []
     for e in events:
         if e.get("ev") == SEEN:
             continue
-        if (e.get("_clip"), e.get("no")) not in read:
+        # Clips where the player was found and followed (`known`) count as read.
+        if (e.get("_clip"), e.get("no")) not in read and e.get("_clip") not in known:
             continue
         out.append({k: v for k, v in e.items() if k != "_clip"})
     return out
 
 
 def directive(uniforms: dict[str, str] | None, colour_words: list[str] | None = None,
-              focus: dict | None = None, follow: bool = False) -> str:
+              focus: dict | None = None, follow: bool = False, marked: bool = False) -> str:
     """What each segment is asked to log, after its notes.
 
     `uniforms` is {colour: team name} from the coach. With it, the model is
@@ -133,7 +141,7 @@ def directive(uniforms: dict[str, str] | None, colour_words: list[str] | None = 
         "per action you can actually see, in time order:\n"
         '{"t": "MM:SS", "uni": ..., "no": "<jersey number>", "ev": ..., ...fields}\n'
         f"{uni_rule} \"no\" is the jersey number as printed. "
-        + (follow_rule(focus) + "\n" if follow and focus else
+        + (follow_rule(focus, marked) + "\n" if follow and focus else
            "If you cannot read the number, do not log the action — a guessed number puts one "
            "player's habits on another.\n") +
         "Events and their fields (use only these words):\n"
@@ -158,10 +166,10 @@ def directive(uniforms: dict[str, str] | None, colour_words: list[str] | None = 
 
 
 def events_only_prompt(uniforms: dict[str, str] | None, colour_words: list[str] | None = None,
-                       focus: dict | None = None, follow: bool = False) -> str:
+                       focus: dict | None = None, follow: bool = False, marked: bool = False) -> str:
     """For a short film read in one pass: no segment notes to hang the log on."""
     return ("Watch these frames of game film and log individual players' actions. Write no "
-            "notes: only the line and the array described below." + directive(uniforms, colour_words, focus, follow))
+            "notes: only the line and the array described below." + directive(uniforms, colour_words, focus, follow, marked))
 
 
 COLOURS_PROMPT = (
@@ -238,7 +246,7 @@ def clean(raw) -> dict | None:
     # On clip film, how the player was known: number read in this frame, or
     # followed from where it was read earlier in the same clip.
     how_known = str(raw.get("id") or "").strip().lower()
-    if how_known in ("read", "followed"):
+    if how_known in ("read", "followed", "marked"):
         out["id"] = how_known
     for field, allowed in VOCAB.get(ev, {}).items():
         v = raw.get(field)

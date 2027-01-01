@@ -152,12 +152,15 @@ class Tracker:
         self.anchors: dict[int, list[tuple[float, int]]] = {}   # clip index -> [(t, det index)]
         self.track: dict[float, np.ndarray] = {}
         self.anchored: set[int] = set()
+        self.size = (0, 0)                            # (w, h) of the film's frames
+        self.taps: dict[int, list[tuple[float, int]]] = {}       # the coach's: clip index -> [(t, det index)]
 
     # 1. During the read
     def on_frame(self, t: float, frame: np.ndarray) -> None:
         if t + 1e-9 < self._next:
             return
         self._next = t + STEP
+        self.size = (frame.shape[1], frame.shape[0])
         try:
             found = people(frame)
         except Exception:
@@ -203,12 +206,39 @@ class Tracker:
     def set_anchors(self, picks: dict[tuple[int, float], int]) -> None:
         """{(clip index, t): box number (1-based)} for the frames where the
         model read the number."""
-        self.anchors = {}
+        self.anchors = {ci: list(v) for ci, v in self.taps.items()}
         for (ci, t), k in picks.items():
             if 1 <= k <= len(self.dets.get(t, [])):
                 self.anchors.setdefault(ci, []).append((t, k - 1))
         self.anchored = set(self.anchors)
         self._build()
+
+    def add_tap(self, ci: int, t: float, k: int) -> None:
+        """The coach picked box k (0-based) at t: the surest anchor there is."""
+        if 0 <= k < len(self.dets.get(t, [])):
+            self.taps.setdefault(ci, []).append((t, k))
+            self.anchors.setdefault(ci, []).append((t, k))
+            self.anchored.add(ci)
+            self._build()
+
+    def boxes_norm(self, t: float) -> list[list[float]]:
+        """Everyone found at t, as [x1, y1, x2, y2] in 0..1 of the frame."""
+        w, h = self.size
+        if not w or not h:
+            return []
+        return [[round(float(b[0]) / w, 4), round(float(b[1]) / h, 4),
+                 round(float(b[2]) / w, 4), round(float(b[3]) / h, 4)] for b, _j in self.dets.get(t, [])]
+
+    def busiest(self, ci: int) -> float | None:
+        """The moment in a clip with the most people found: the frame to ask about."""
+        if ci >= len(self.clips):
+            return None
+        s, e = self.clips[ci]
+        ts = [t for t in self.times if s + 0.3 <= t <= e - 0.3 and self.dets.get(t)]
+        if not ts:
+            return None
+        mid = (s + e) / 2
+        return max(ts, key=lambda t: (min(len(self.dets[t]), 10), -abs(t - mid)))
 
     # 3. Following
     def _follow(self, times: list[float], start_box, ref) -> dict[float, np.ndarray]:
@@ -293,8 +323,31 @@ class Tracker:
             return None
         return self.track[best]
 
-    def draw(self, frame: np.ndarray, t: float) -> np.ndarray:
+    def snap(self, frame: np.ndarray, t: float):
+        """The player's box in this very frame: the person found in it that
+        overlaps where the track says they are. None when no one does (a pan
+        between two tracked moments, say): better no marker than one on the
+        floor or on someone else."""
         b = self.box_at(t)
+        if b is None:
+            return None
+        try:
+            found = people(frame)
+        except Exception:
+            return None
+        best, best_iou = None, 0.35
+        for d in found:
+            ix1, iy1 = max(b[0], d[0]), max(b[1], d[1])
+            ix2, iy2 = min(b[2], d[2]), min(b[3], d[3])
+            inter = max(0.0, ix2 - ix1) * max(0.0, iy2 - iy1)
+            union = (b[2] - b[0]) * (b[3] - b[1]) + (d[2] - d[0]) * (d[3] - d[1]) - inter
+            iou = inter / union if union > 0 else 0.0
+            if iou > best_iou:
+                best, best_iou = d[:4], iou
+        return best
+
+    def draw(self, frame: np.ndarray, t: float) -> np.ndarray:
+        b = self.snap(frame, t)
         if b is None:
             return frame
         img = frame.copy()
@@ -317,9 +370,64 @@ class Tracker:
         return sum(1 for t in ts if t in self.track) / len(ts) if ts else 0.0
 
 
+# ── Frames, for the coach and for the model ────────────────────────────────
+
+def read_frames(video_path: str, times) -> dict[float, np.ndarray]:
+    out: dict[float, np.ndarray] = {}
+    cap = cv2.VideoCapture(video_path)
+    try:
+        for t in sorted(set(times)):
+            cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
+            ok, f = cap.read()
+            if ok:
+                out[t] = f
+    finally:
+        cap.release()
+    return out
+
+
+def jpeg(frame: np.ndarray, max_edge: int = 1280, quality: int = 82) -> bytes:
+    h, w = frame.shape[:2]
+    if max(h, w) > max_edge:
+        s = max_edge / max(h, w)
+        frame = cv2.resize(frame, (int(w * s), int(h * s)), interpolation=cv2.INTER_AREA)
+    ok, buf = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), quality])
+    return buf.tobytes() if ok else b""
+
+
+def crop(frame: np.ndarray, box) -> bytes:
+    """The player cut out of the full-size frame, for reference."""
+    h, w = frame.shape[:2]
+    x1, y1, x2, y2 = [int(v) for v in box[:4]]
+    bw, bh = x2 - x1, y2 - y1
+    x1, x2 = max(0, x1 - bw // 5), min(w, x2 + bw // 5)
+    y1, y2 = max(0, y1 - bh // 10), min(h, y2 + bh // 20)
+    c = frame[y1:y2, x1:x2]
+    if c.size == 0:
+        return b""
+    if c.shape[0] < 320:
+        s = 320 / c.shape[0]
+        c = cv2.resize(c, (int(c.shape[1] * s), 320), interpolation=cv2.INTER_CUBIC)
+    return jpeg(c, max_edge=640, quality=88)
+
+
 # ── Asking which box is the player ─────────────────────────────────────────
 
-def anchor_prompt(focus: dict) -> str:
+def anchor_prompt(focus: dict, refs: int = 0) -> str:
+    if refs:
+        return (
+            f"Find ONE basketball player: {focus['uni']} #{focus['no']}. The first {refs} image(s) are "
+            "REFERENCES: that player, picked out by their coach. In each FRAME after them every person "
+            "found is drawn with a green numbered box. For each frame, say which box is the SAME player "
+            "as the references. Match what does not change from clip to clip: jersey colour and number "
+            "(where readable), build and height, hair, shoes and socks, sleeves, bands and other gear. "
+            "Skin colour and faces are not used. Teammates wear the same jersey, so the jersey alone is "
+            "not enough: answer only when the rest matches too. If they are not in the frame, the box "
+            "covers two people, or you are not sure, answer null. A wrong box puts someone else's game "
+            "on this player, so when in doubt, null.\n"
+            'Reply with only JSON: {"frames": [{"f": 1, "box": 3}, {"f": 2, "box": null}, ...]} with one '
+            "entry for every frame."
+        )
     return (
         f"Find ONE basketball player: the one in {focus['uni']} with jersey number {focus['no']}. In "
         "each frame below every person found is drawn with a green numbered box. For each frame, say "
@@ -353,13 +461,16 @@ def parse_anchors(text: str) -> dict[int, int]:
     return out
 
 
-def find_anchors(tracker: Tracker, video_path: str, clips, ask) -> None:
+def find_anchors(tracker: Tracker, video_path: str, clips, ask, refs: list[bytes] | None = None) -> list[int]:
     """Ask the model, a few clips at a time, which box is the player, then
-    follow them. `ask(content) -> str` is one model call."""
-    want = tracker.anchor_times(clips)
+    follow them. `ask(content) -> str` is one model call. `refs` are crops of
+    the player the coach picked. Returns the clips still without an anchor
+    that had people in them: the ones to ask the coach about."""
+    refs = [r for r in (refs or []) if r][:3]
+    want = [(ci, t) for ci, t in tracker.anchor_times(clips) if ci not in tracker.taps]
     if not want:
         tracker.set_anchors({})
-        return
+        return [ci for ci in range(len(clips)) if ci not in tracker.anchored and tracker.busiest(ci) is not None]
     frames: dict[float, np.ndarray] = {}
     cap = cv2.VideoCapture(video_path)
     try:
@@ -377,7 +488,11 @@ def find_anchors(tracker: Tracker, video_path: str, clips, ask) -> None:
             by_clip.setdefault(ci, []).append(t)
     order = sorted(by_clip)
     for b in range(0, len(order), CLIPS_PER_CALL):
-        content: list[dict] = [{"type": "text", "text": anchor_prompt(tracker.focus)}]
+        content: list[dict] = [{"type": "text", "text": anchor_prompt(tracker.focus, len(refs))}]
+        for r in refs:
+            content.append({"type": "text", "text": "REFERENCE"})
+            content.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
+                                                        "data": base64.standard_b64encode(r).decode()}})
         index: dict[int, tuple[int, float]] = {}
         n = 0
         for ci in order[b:b + CLIPS_PER_CALL]:
@@ -396,3 +511,108 @@ def find_anchors(tracker: Tracker, video_path: str, clips, ask) -> None:
             if f in index:
                 picks[index[f]] = box
     tracker.set_anchors(picks)
+    return [ci for ci in range(len(clips)) if ci not in tracker.anchored and tracker.busiest(ci) is not None]
+
+
+# ── The whole of it, across the films of one report ────────────────────────
+
+FIRST_ASK = 4            # frames shown to the coach first: one each from the first clips
+SECOND_ASK = 8           # clips asked about again, at most
+
+
+def _requests(trackers, paths, picks):
+    """[(film, clip index, t)] as what the coach is shown."""
+    out = []
+    for f, ci, t in picks:
+        fr = read_frames(paths[f], [t]).get(t)
+        if fr is None:
+            continue
+        out.append({"film": f, "clip_index": ci, "t": t, "image": jpeg(fr),
+                    "boxes": trackers[f].boxes_norm(t), "_frame": fr})
+    return out
+
+
+def run(trackers: dict, paths: list[str], film_clips: list, ask_model, ask_coach=None,
+        clip_numbers=None, known_refs: list[bytes] | None = None, on_refs=None) -> dict:
+    """Find the player in every clip of every tracked film.
+
+    `ask_model(content) -> str` is one model call. `ask_coach(round, requests)
+    -> {request index: box number (1-based) or None}` shows the coach frames
+    and waits for their taps (None when there is no one to ask).
+    `clip_numbers(film, clip index) -> int` is how clips are numbered for the
+    coach. `known_refs` are pictures of the player from earlier films (the
+    coach's past taps and confirmations): with them the coach is not asked
+    first, only about clips the model could not settle. `on_refs(crops)` gets
+    the new taps' crops, to remember for next time.
+    Returns what happened, for the report and the logs.
+    """
+    num = clip_numbers or (lambda f, ci: ci + 1)
+    known = [r for r in (known_refs or []) if r][-3:]
+    refs: list[bytes] = []
+    asked = tapped = 0
+
+    def ask(round_no, picks):
+        nonlocal asked, tapped
+        reqs = _requests(trackers, paths, picks)
+        if not reqs or not ask_coach:
+            return
+        asked += len(reqs)
+        shown = [{k: v for k, v in r.items() if k != "_frame"} | {"clip": num(r["film"], r["clip_index"])}
+                 for r in reqs]
+        try:
+            got = ask_coach(round_no, shown) or {}
+        except Exception:
+            got = {}
+        for i, r in enumerate(reqs):
+            k = got.get(i)
+            if not k:
+                continue
+            tr = trackers[r["film"]]
+            if 1 <= int(k) <= len(tr.dets.get(r["t"], [])):
+                tapped += 1
+                tr.add_tap(r["clip_index"], r["t"], int(k) - 1)
+                b, _j = tr.dets[r["t"]][int(k) - 1]
+                c = crop(r["_frame"], b)
+                if c:
+                    refs.append(c)
+
+    # 1. The coach picks the player out, once, in one of the first clips
+    #    (not when the app already knows how they look).
+    first = []
+    for f in sorted(trackers):
+        tr = trackers[f]
+        tr.clips = list(film_clips[f] or [])
+        for ci in range(len(tr.clips)):
+            if len(first) >= FIRST_ASK:
+                break
+            t = tr.busiest(ci)
+            if t is not None:
+                first.append((f, ci, t))
+    if ask_coach and first and not known:
+        ask(1, first)
+
+    # 2. The model finds them in the rest, from those references (or, with no
+    #    tap, from a readable number alone).
+    unresolved = []
+    use = (refs + known)[:3]
+    for f in sorted(trackers):
+        left = find_anchors(trackers[f], paths[f], film_clips[f] or [], ask_model, use)
+        unresolved += [(f, ci) for ci in left]
+
+    # 3. Clips it could not settle go back to the coach, once.
+    if ask_coach and (refs or known) and unresolved:
+        picks = []
+        for f, ci in unresolved[:SECOND_ASK]:
+            t = trackers[f].busiest(ci)
+            if t is not None:
+                picks.append((f, ci, t))
+        ask(2, picks)
+
+    if on_refs and refs:
+        try:
+            on_refs(refs[:2])
+        except Exception:
+            pass
+    clips_total = sum(len(film_clips[f] or []) for f in trackers)
+    found = sum(len(trackers[f].anchored) for f in trackers)
+    return {"asked": asked, "tapped": tapped, "clips": clips_total, "found": found, "knew": bool(known)}

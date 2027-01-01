@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import Sheet from '../components/Sheet';
 import ClipCheckSheet from '../components/ClipCheckSheet';
+import PlayerTapSheet from '../components/PlayerTapSheet';
 import { sheetCap } from '../responsive/modalSizes';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import { useGoUp } from '../navigation/goUp';
@@ -70,6 +71,7 @@ export default function NewEvalScreen() {
                                            other: boolean; resolve: (a: { jersey: string; colour: string } | null) => void } | null>(null);
   const [rosterJersey, setRosterJersey] = useState('');
   const [clipJob, setClipJob] = useState<number | null>(null);
+  const [tapJob, setTapJob] = useState<number | null>(null);
   useEffect(() => {
     playersAPI.get(playerId).then((p: any) => {
       setRosterJersey(String(p?.jersey_number ?? '').replace(/[^0-9]/g, ''));
@@ -231,12 +233,18 @@ export default function NewEvalScreen() {
       // Video jobs return a job id; poll for it.
       // A highlight tape may stop to ask "Is this him?" about clips it is
       // unsure of; the sheet opens once, when the job says so.
+      // Player film may stop to have the player tapped (once, and maybe again
+      // for clips it could not settle): the sheet opens once per round.
       let asked = false;
+      let tapRound = '';
       const ev = res?.job_id ? await evalsAPI.awaitJob(res.job_id, (label: string) => {
         setProgress(label);
         if (!asked && /^job:confirmClips/.test(label || '')) { asked = true; setClipJob(res.job_id); }
+        const tp = (label || '').match(/^job:tapPlayer:(\d+)/);
+        if (tp && tp[1] !== tapRound) { tapRound = tp[1]; setTapJob(res.job_id); }
       }) : res;
       setClipJob(null);
+      setTapJob(null);
       if (!ev?.id) throw new Error('No evaluation returned');
       navigation.replace('EvalReport', { evalId: ev.id });
     } catch (e: any) {
@@ -504,6 +512,7 @@ export default function NewEvalScreen() {
     </KeyboardAvoidingView>
 
     <ClipCheckSheet jobId={clipJob} playerName={playerName} onClose={() => setClipJob(null)} />
+    <PlayerTapSheet jobId={tapJob} playerName={playerName} onClose={() => setTapJob(null)} />
 
     {/* Find the player in the film: jersey number and colour. */}
     <Sheet visible={!!findAsk} animationType="slide" transparent onRequestClose={() => answerFind(false)}>

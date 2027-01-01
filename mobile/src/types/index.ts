@@ -182,4 +182,6 @@ export interface AppNotification {
    * reload instead of living only in the screen that made it.
    */
   outcome?: string | null;
+  i18n_key?: string | null;
+  i18n_params?: Record<string, any> | null;
 }

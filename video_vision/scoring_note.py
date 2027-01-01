@@ -15,7 +15,7 @@ def found_in(events: list[dict]) -> set:
     clip the player was logged in."""
     marked = any(e.get("ev") == "seen" or e.get("id") for e in events)
     return {e["_clip"] for e in events if e.get("_clip") is not None
-            and (not marked or e.get("ev") == "seen" or e.get("id") == "read")}
+            and (not marked or e.get("ev") == "seen" or e.get("id") in ("read", "marked"))}
 
 
 def counts(events: list[dict]) -> dict:

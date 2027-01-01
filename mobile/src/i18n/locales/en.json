@@ -2532,7 +2532,9 @@
     "identifying": "Finding the player in each clip…",
     "confirmClips": "Waiting for you to confirm a few clips…",
     "identified": "Found the player in the clips…",
-    "teams": "Finding the teams in each clip…"
+    "teams": "Finding the teams in each clip…",
+    "tapPlayer": "Waiting for you to tap the player…",
+    "tracking": "Following the player through each clip…"
   },
   "notifs": {
     "seasonNew": {
@@ -2738,6 +2740,10 @@
     "liveGame": {
       "title": "Live game",
       "body": "{{coach}} is tracking {{game}} live. Join to track together."
+    },
+    "tapPlayer": {
+      "title": "Tap {{name}}",
+      "body": "Tap {{name}} in the film so BloomPrint can follow them."
     }
   },
   "teamInvite": {
@@ -3297,5 +3303,17 @@
     "inYears": "In 4–5 years",
     "include": "Include projection",
     "includeHint": "Players don't see the projection unless you include it."
+  },
+  "playerTap": {
+    "title": "Tap {{name}}",
+    "hint": "Tap the box around {{name}} once. BloomPrint learns how they look and follows them through the rest of the film, even where the number can't be read.",
+    "hintAgain": "BloomPrint couldn't find {{name}} in these clips. Tap them where you can see them.",
+    "clip": "Clip {{n}}",
+    "got": "Got it",
+    "notHere": "Not in this frame",
+    "notInFrame": "Not in this frame",
+    "nothing": "Nothing to tap right now.",
+    "done": "Done",
+    "doneSkip": "Done (skip {{count}})"
   }
 }

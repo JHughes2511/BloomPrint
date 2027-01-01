@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { playerAPI, trainingAPI, teamStaffAPI, staffSharingAPI } from '../api/client';
 import CommentThread from '../components/CommentThread';
 import SharedReportViewer from '../components/SharedReportViewer';
+import PlayerTapSheet from '../components/PlayerTapSheet';
 import { useAuth } from '../context/AuthContext';
 import { AppNotification } from '../types';
 import { useTheme } from '../theme/ThemeProvider';
@@ -57,6 +58,8 @@ export default function CoachNotificationsScreen() {
   const [replying, setReplying] = useState<number | null>(null);
   const [threads, setThreads] = useState<Record<number, any[]>>({});
   const [viewerShared, setViewerShared] = useState<any | null>(null);
+  // Player film waiting for the coach to tap the player (they left the page).
+  const [tapJob, setTapJob] = useState<{ id: number; name: string } | null>(null);
   // shared_id -> report_type, so notification buttons can say "…Training"/"…Report".
   const [sharedMeta, setSharedMeta] = useState<Record<number, string>>({});
   // shared_id -> the share itself. The list is already fetched to build the
@@ -296,6 +299,10 @@ export default function CoachNotificationsScreen() {
               }
               // A teammate went live: straight into the game — the tracker if
               // it is still on, the game's page if it has ended.
+              if (n.type === 'tap_player' && n.ref_id) {
+                setTapJob({ id: n.ref_id, name: (n.i18n_params?.name as string) || '' });
+                return;
+              }
               if (n.type === 'live_game' && n.ref_id) {
                 if (!n.read) { try { await playerAPI.coachMarkRead(n.id); } catch {} }
                 navigation.navigate('TeamEvalTab', { screen: 'TeamEval', params: { openGameId: n.ref_id, live: true } });
@@ -575,6 +582,8 @@ export default function CoachNotificationsScreen() {
       onClose={() => setViewerShared(null)}
       onChanged={load}
     />
+    <PlayerTapSheet jobId={tapJob?.id ?? null} playerName={tapJob?.name ?? ''}
+      onClose={() => { setTapJob(null); load(); }} />
     </PageContainer>
     </ScreenBackground>
   );

@@ -1357,6 +1357,29 @@ class TeamLook(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
+class FilmPlayerTap(Base):
+    """A frame the coach is asked to tap the player in (video_vision/tracking.py).
+
+    Player film read clip by clip: the coach taps the player once, in one of
+    the first clips, and the app follows them from there. A second round asks
+    about clips it could not settle. `boxes` are everyone found in the frame,
+    [x1, y1, x2, y2] in 0..1; `answer` is the box tapped (1-based), 0 for "not
+    in this frame", None while unanswered.
+    """
+    __tablename__ = "film_player_taps"
+    id = Column(Integer, primary_key=True, index=True)
+    job_id = Column(Integer, ForeignKey("generation_jobs.id"), nullable=True, index=True)
+    coach_id = Column(Integer, ForeignKey("coaches.id"), nullable=False)
+    round = Column(Integer, default=1)
+    idx = Column(Integer, nullable=False)
+    clip = Column(Integer, nullable=True)
+    t = Column(Float, nullable=True)
+    boxes = Column(JSON, nullable=True)
+    thumb_ref = Column(String, nullable=True)
+    answer = Column(Integer, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
 class FilmClipCheck(Base):
     """One clip of a highlight tape and whether it is the player.
 
