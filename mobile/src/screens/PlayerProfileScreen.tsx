@@ -15,7 +15,7 @@ import { exportHtmlPdf, printRawHtml } from '../utils/exportDoc';
 import * as Clipboard from 'expo-clipboard';
 import QRCode from 'react-native-qrcode-svg';
 import { Video, ResizeMode } from 'expo-av';
-import { playersAPI, teamsAPI, playerAPI, trainingAPI, staffSharingAPI, coachesAPI, gameEvalAPI, authedVideoSource } from '../api/client';
+import { playersAPI, teamsAPI, playerAPI, trainingAPI, staffSharingAPI, coachesAPI, gameEvalAPI, evalsAPI, authedVideoSource } from '../api/client';
 import { Player, Evaluation, Team } from '../types';
 import { GradeBadge } from '../components/GradeBadge';
 import { PillarCard } from '../components/PillarCard';
@@ -311,6 +311,26 @@ export default function PlayerProfileScreen() {
     } catch {
       Alert.alert(tr('common.error'), tr('playerProfile.couldNotOpenVideo'));
     }
+  };
+
+  // Deleting a report takes it out of the player's grade: the grade is worked
+  // out from the reports on file each time it is shown, so it goes back to
+  // what the rest of them give.
+  const deleteEval = (ev: any) => {
+    Alert.alert(tr('playerProfile.deleteReportTitle'), tr('playerProfile.deleteReportMsg'), [
+      { text: tr('common.cancel'), style: 'cancel' },
+      {
+        text: tr('common.delete'), style: 'destructive',
+        onPress: async () => {
+          try {
+            await evalsAPI.delete(ev.id);
+            loadAll();
+          } catch (e: any) {
+            Alert.alert(tr('common.error'), e?.response?.data?.detail ?? tr('playerProfile.couldNotDeleteReport'));
+          }
+        },
+      },
+    ]);
   };
 
   const deleteVideo = (v: any) => {
@@ -700,6 +720,10 @@ export default function PlayerProfileScreen() {
               <Text style={styles.evalDate}>{new Date(ev.created_at).toLocaleDateString()}</Text>
             </View>
             <GradeBadge grade={ev.overall_grade} size="sm" />
+            <TouchableOpacity onPress={() => deleteEval(ev)} hitSlop={10} style={{ marginLeft: 10 }}
+              accessibilityLabel={tr('playerProfile.deleteReportTitle')}>
+              <Ionicons name="trash-outline" size={18} color={t.muted} />
+            </TouchableOpacity>
           </TouchableOpacity>
         ))}
       </View>

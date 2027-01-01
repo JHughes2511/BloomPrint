@@ -932,7 +932,10 @@
     "summarizeFrom": "Summarize from",
     "summarizeAs": "Write it as",
     "sourceGameStats": "Game Stats",
-    "sourceShared": "Shared with me"
+    "sourceShared": "Shared with me",
+    "deleteReportTitle": "Delete this report?",
+    "deleteReportMsg": "It will be removed from this player's profile, and their grade will be worked out again from the reports that are left.",
+    "couldNotDeleteReport": "Couldn't delete the report."
   },
   "training": {
     "couldNotOpenFilePicker": "Could not open file picker.",
