@@ -11,7 +11,7 @@ const WEIGHT = '10.4oz | Heavyweight jersey | Unisex | Pre-shrunk 0–3%';
 const desc = (print) => ["A bold '" + print + "' print captures the essence of effortless style, crafted from heavyweight organic cotton and washed for a vintage effect. It is a shirt for anyone who appreciates unique, sustainable fashion. Our commitment to quality shines through in this 10.4oz cotton jersey to pay homage to basketball lovers, making this T-shirt a must-have for those who admire the artistry of basketball art."];
 const tee = (key, name, print, color, imgs) => ({ key, name, price: PRICE, status: 'active', cat: 'tees', fit: 'over', swap: imgs.length > 1, imgs, desc: desc(print), details: OVER.concat(['Color: ' + color, WEIGHT]) });
 
-// Blank fronts: WATC's photos of the same blanks (WATC makes the tees), cut out and sized to match the backs.
+// Blank fronts: renders from WATC's tee customizer (WATC makes the tees), framed exactly like the backs.
 export const products = [
   tee('angel-move', 'Angel Move T-Shirt', 'Angel Move', 'Olive Wash', [P('angel-move-front'), P('angel-move-back')]),
   tee('basketball-caviar', 'Basketball Caviar T-Shirt', 'Basketball Caviar', 'Cream', [P('caviar-front'), P('caviar-front-logo')]),
