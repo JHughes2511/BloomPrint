@@ -16,7 +16,9 @@
 - Categories: only T-Shirts for now. Hoodies and hats come later: add the key to `CATS` in `js/app.js`,
   plus `catNames`/`descs`, and set products' category in the admin.
 - Products named `Name, Colour` that share a Name show as colour choices (Game So Sweet, Bloomberry Jam).
-- When replacing a picture, save it under a new file name and update the path in the admin (browsers cache).
+- When replacing a picture, save it under a new file name and update the path in the admin. Cloudflare tells
+  browsers to keep pictures for 4 hours (max-age=14400, an account setting that overrides _headers), so a
+  picture replaced under the same name keeps showing the old version.
 - Tests: `cd shop && npm test` after every backend change.
 
 ## Placeholders the owner still has to set (admin → Settings / Products)

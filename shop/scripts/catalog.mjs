@@ -12,15 +12,16 @@ const desc = (print) => ["A bold '" + print + "' print captures the essence of e
 const tee = (key, name, print, color, imgs) => ({ key, name, price: PRICE, status: 'active', cat: 'tees', fit: 'over', swap: imgs.length > 1, imgs, desc: desc(print), details: OVER.concat(['Color: ' + color, WEIGHT]) });
 
 // Blank fronts: renders from WATC's tee customizer (WATC makes the tees), framed exactly like the backs.
+// -v2: new file names so browsers don't keep showing the first version (Cloudflare lets them cache pictures for hours).
 export const products = [
   tee('angel-move', 'Angel Move T-Shirt', 'Angel Move', 'Olive Wash', [P('angel-move-front'), P('angel-move-back')]),
   tee('basketball-caviar', 'Basketball Caviar T-Shirt', 'Basketball Caviar', 'Cream', [P('caviar-front'), P('caviar-front-logo')]),
-  tee('game-so-sweet', 'Game So Sweet T-Shirt, Cream', 'Game So Sweet', 'Cream', [P('sweet-cream-back'), P('sweet-cream-front')]),
-  tee('game-so-sweet-grey', 'Game So Sweet T-Shirt, Heather Grey', 'Game So Sweet', 'Heather Grey', [P('sweet-grey-back'), P('sweet-grey-front')]),
-  tee('caviar-out-the-mud', 'Caviar Out The Mud T-Shirt', 'Caviar Out The Mud', 'Cream', [P('mud-back'), P('mud-front')]),
-  tee('got-clamped', 'Got Clamped? T-Shirt', 'Got Clamped?', 'White', [P('clamped-back'), P('clamped-front')]),
-  tee('bloomberry-jam', 'Bloomberry Jam T-Shirt, Washed Grey', 'Bloomberry Jam', 'Washed Grey', [P('jam-grey-back'), P('jam-grey-front')]),
-  tee('bloomberry-jam-black', 'Bloomberry Jam T-Shirt, Washed Black', 'Bloomberry Jam', 'Washed Black', [P('jam-black-back'), P('jam-black-front')])
+  tee('game-so-sweet', 'Game So Sweet T-Shirt, Cream', 'Game So Sweet', 'Cream', [P('sweet-cream-back'), P('sweet-cream-front-v2')]),
+  tee('game-so-sweet-grey', 'Game So Sweet T-Shirt, Heather Grey', 'Game So Sweet', 'Heather Grey', [P('sweet-grey-back'), P('sweet-grey-front-v2')]),
+  tee('caviar-out-the-mud', 'Caviar Out The Mud T-Shirt', 'Caviar Out The Mud', 'Cream', [P('mud-back'), P('mud-front-v2')]),
+  tee('got-clamped', 'Got Clamped? T-Shirt', 'Got Clamped?', 'White', [P('clamped-back'), P('clamped-front-v2')]),
+  tee('bloomberry-jam', 'Bloomberry Jam T-Shirt, Washed Grey', 'Bloomberry Jam', 'Washed Grey', [P('jam-grey-back'), P('jam-grey-front-v2')]),
+  tee('bloomberry-jam-black', 'Bloomberry Jam T-Shirt, Washed Black', 'Bloomberry Jam', 'Washed Black', [P('jam-black-back'), P('jam-black-front-v2')])
 ].map((p, i) => Object.assign({ sizes: SIZES, sold_sizes: [], eyebrow: 'BloomPrint', weight_oz: 10, sort: i }, p));
 
 export const content = {
